@@ -123,17 +123,18 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
       expect(f2(plan.interesGracia)).toBe('3.27');
       expect(f2(plan.interesesTotales)).toBe('21.96');
     });
-    it('TIR diaria 0.0011469966 y TCEA 51.09 %', () => {
+    it('TIR diaria 0.0015927361 y TCEA 77.35 % sobre el precio contado', () => {
       const r = indicadoresVenta({ p: '257.80', pContado: '249.80', flujos, cok: COK });
-      expect(fN(r.tirDiaria, 10)).toBe('0.0011469966');
-      expect(fN(r.tcea.times(100), 2)).toBe('51.09');
+      expect(fN(r.tirDiaria, 10)).toBe('0.0015927361');
+      expect(fN(r.tcea, 10)).toBe('0.7734536375');
+      expect(fN(r.tcea.times(100), 2)).toBe('77.35');
     });
     it('VAN 20.01 con COK 20 %', () => {
       expect(f2(indicadoresVenta({ p: '257.80', pContado: '249.80', flujos, cok: COK }).van)).toBe(
         '20.01',
       );
     });
-    it('la TCEA usa el precio de lista y el VAN el contado', () => {
+    it('la TCEA y el VAN usan el contado: sin sobreprecio la TCEA queda en 51.09 %', () => {
       const conContadoIgual = indicadoresVenta({
         p: '257.80',
         pContado: '257.80',
@@ -189,7 +190,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
       });
       expect(s.ciclo.fechaPago).toBe('2026-09-26');
       expect(f2(s.plan.cuotaFija)).toBe('93.25');
-      expect(fN(s.indicadores.tcea.times(100), 2)).toBe('51.09');
+      expect(fN(s.indicadores.tcea.times(100), 2)).toBe('77.35');
       expect(f2(s.indicadores.van)).toBe('20.01');
     });
     it('rechaza más cuotas que el máximo pactado', () => {

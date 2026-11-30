@@ -144,7 +144,7 @@ TED = 0.0011473720. Compra del 15/09/2026 a las 10:35: lista 257.80, contado 249
 | 3 | 26/12/2026 | 90.11 | 3.15 | 90.11 | 93.26 | 0.00 |
 
 - Interés de las cuotas: 18.69. Suma de las cuotas: 279.76.
-- t_k = 41, 72 y 102. TIR diaria = 0.0011469966. **TCEA = 51.09 %**.
+- t_k = 41, 72 y 102. TIR diaria sobre el contado (249.80) = 0.0015927361. **TCEA = 77.35 %** (cambio del 29/11/2026, ver docs/decisiones.md).
 - Valores actuales al COK: 91.33, 89.91 y 88.56. **VAN = 20.01**.
 - Si paga la cuota 2 el 30/11: mora 0.12, total 93.37.
 

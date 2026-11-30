@@ -180,12 +180,12 @@ export function D05Detalle() {
           >
             {m(data.resumen.cuotaFija)}
           </Dato>
-          <Dato etiqueta="TCEA" ayuda="Costo anual real para el cliente. Ejemplo: 51.09 %.">
+          <Dato etiqueta="TCEA" ayuda="Costo anual real para el cliente, sobre el precio contado. Ejemplo: 77.35 %.">
             {formatearPorcentajeApi(data.resumen.tceaPorcentaje)}
           </Dato>
           <Dato
             etiqueta="TIR diaria"
-            ayuda="Tasa diaria que iguala las cuotas con el monto del crédito. Ejemplo: 0.0011469966."
+            ayuda="Tasa diaria que iguala las cuotas con el precio contado. Ejemplo: 0.0015927361."
           >
             {data.resumen.tirDiaria}
           </Dato>

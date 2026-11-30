@@ -116,7 +116,7 @@ una sola vez: repetirlo exige recargar las semillas con `npm run db:recrear -- -
 
 Abre http://localhost:8080/m/login (mejor con el ancho de un celular, 375 px). Luis entra con `45872316` y `Vecino#2026`: C03 muestra
 S/ 228.42, S/ 223.62 de capital, S/ 4.80 de interés y S/ 255.08 disponibles. María se activa en `/m/activar` con el DNI `40000002` y el código `MDR-7K2Q`:
-C06 muestra las cuotas S/ 93.25, S/ 93.25 y S/ 93.26 y la TCEA de 51.09 %.
+C06 muestra las cuotas S/ 93.25, S/ 93.25 y S/ 93.26 y la TCEA de 77.35 % (calculada sobre el precio contado).
 
 ## Pruebas de navegador y guía de la demo
 

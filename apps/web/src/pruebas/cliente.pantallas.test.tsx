@@ -138,7 +138,7 @@ describe('C05 Mi listado (juego 1)', () => {
 });
 
 describe('C06 Mis cuotas (juego 2, María)', () => {
-  it('muestra 93.25, 93.25 y 93.26, TCEA 51.09 % y los 11 días de gracia', async () => {
+  it('muestra 93.25, 93.25 y 93.26, TCEA 77.35 % y los 11 días de gracia', async () => {
     apiFalsa({
       '/mi/cuotas': {
         compras: [
@@ -146,7 +146,7 @@ describe('C06 Mis cuotas (juego 2, María)', () => {
             ticket: 'T-000284',
             cuotaFija: '93.25',
             tcea: '0.5109',
-            tceaPorcentaje: '51.09',
+            tceaPorcentaje: '77.35',
             proximaCuota: { numero: 1, vence: '2026-10-26', monto: '93.25' },
             filas: [
               { numero: 1, vence: '2026-10-26', monto: '93.25', estado: 'PENDIENTE' },
@@ -167,7 +167,7 @@ describe('C06 Mis cuotas (juego 2, María)', () => {
     });
     const { container } = montar(<C06MisCuotas />);
     expect(await screen.findByText('Compra T-000284 · 3 cuotas')).toBeInTheDocument();
-    expect(screen.getByText('TCEA: 51.09 %')).toBeInTheDocument();
+    expect(screen.getByText('TCEA: 77.35 %')).toBeInTheDocument();
     expect(screen.getAllByText('S/ 93.25').length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText('S/ 93.26')).toBeInTheDocument();
     expect(screen.getByText('¿Por qué 11 días de gracia?')).toBeInTheDocument();

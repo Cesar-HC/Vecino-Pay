@@ -143,15 +143,15 @@ export const TEMAS: Tema[] = [
     id: 'tcea-van',
     titulo: 'TCEA y VAN',
     explicacion:
-      'La TCEA es el costo anual real para el cliente, a partir de la TIR de sus cuotas. El VAN es lo que gana la tienda frente a cobrar al contado, descontando con su COK.',
+      'La TCEA es el costo anual real para el cliente: la TIR que iguala sus cuotas con el precio contado, que es lo que en verdad recibe. Así el sobreprecio de lista también cuenta como costo del crédito. El VAN es lo que gana la tienda frente a cobrar al contado, descontando con su COK.',
     formulas: [
-      'P = Σ Cuota k / (1 + TIR)^tk',
+      'Pc = Σ Cuota k / (1 + TIR)^tk',
       'TCEA = (1 + TIR)^360 − 1',
       'TEDcok = (1 + COK)^(1/360) − 1',
       'VAN = Σ Cuota k / (1 + TEDcok)^tk − contado',
     ],
     leyenda: [
-      ['P', 'monto de la compra, a precio de lista'],
+      ['Pc', 'precio contado de la compra, que es lo que el cliente recibe en realidad'],
       ['Cuota k', 'importe de la cuota k'],
       ['tk', 'días desde la compra hasta la cuota k'],
       ['TIR', 'tasa interna de retorno diaria'],
@@ -163,8 +163,8 @@ export const TEMAS: Tema[] = [
       titulo: 'La venta a María',
       pasos: [
         'Cuotas 93.25, 93.25 y 93.26 en tk = 41, 72 y 102 días.',
-        'La TIR que iguala las cuotas con 257.80 es 0.0011469966.',
-        'TCEA = (1 + TIR)^360 − 1 = 51.09 %.',
+        'La TIR que iguala las cuotas con el contado de 249.80 es 0.0015927361.',
+        'TCEA = (1 + TIR)^360 − 1 = 77.35 %, frente a una TEA pactada de 51.11 %: la diferencia es el sobreprecio de 8.00.',
         'Con COK de 20 %, TEDcok = 0.0005065770.',
         'Valores actuales: 91.33, 89.91 y 88.56; su suma sin redondear da 269.81.',
         'VAN = 269.81 − 249.80 = 20.01.',

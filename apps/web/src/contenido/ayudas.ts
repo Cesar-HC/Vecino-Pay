@@ -16,5 +16,5 @@ export const T12 = {
   interesEstimado:
     'Capital por [(1 + TED) elevado a los días, menos 1], con los días exactos hasta la fecha de pago.',
   tceaVan:
-    'TCEA: costo anual real para el cliente. VAN: lo que gana la tienda frente a cobrar al contado, con su COK.',
+    'TCEA: costo anual real para el cliente, calculado sobre el precio contado. VAN: lo que gana la tienda frente a cobrar al contado, con su COK.',
 };

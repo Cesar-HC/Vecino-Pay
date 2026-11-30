@@ -417,10 +417,10 @@ export default function D04NuevaCompra() {
                     </dl>
                     <div className="rounded-lg border border-gray-200 p-3 text-xs text-gray-700">
                       <p className="mb-1 font-semibold">
-                        TCEA: tasa que iguala las cuotas con el monto a precio de lista
+                        TCEA: tasa que iguala las cuotas con el precio contado
                       </p>
                       <p>
-                        {m(s.montoLista)} = Σ Cuota<sub>k</sub> / (1 + TIR)
+                        {m(s.montoContado)} = Σ Cuota<sub>k</sub> / (1 + TIR)
                         <sup>
                           t<sub>k</sub>
                         </sup>

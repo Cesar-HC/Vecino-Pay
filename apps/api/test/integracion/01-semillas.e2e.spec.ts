@@ -144,7 +144,7 @@ describe('estado sembrado', () => {
   it('C06 de María: cuotas y explicación', async () => {
     const maria = await p.login('40000002', 'Maria#2026', 'CLIENTE');
     const [c] = (await p.get('/mi/cuotas', maria).expect(200)).body.compras;
-    expect(c).toMatchObject({ cuotaFija: '93.25', tceaPorcentaje: '51.09' });
+    expect(c).toMatchObject({ cuotaFija: '93.25', tceaPorcentaje: '77.35' });
     expect(c.proximaCuota.vence).toBe('2026-10-26');
     // C03 sin listado emitido: la próxima cuota, proyectada.
     const resumen = (await p.get('/mi/resumen', maria).expect(200)).body;

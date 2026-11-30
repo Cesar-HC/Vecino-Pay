@@ -12,7 +12,7 @@ Eres el auditor de VecinoPay. Tu pregunta es una sola: **¿lo construido coincid
 ## Qué verificas
 1. **Cifras de la sección 6.4 y del punto 4 del prompt, al céntimo.**
    - Juego 1 (Luis Quispe): TED 0.0010326538; intereses 1.63, 0.93, 1.40, 0.41, 0.43; total 228.42; mora 0.06 y 0.30; descuento 2.35, neto 226.07; disponible 478.70.
-   - Juego 2 (María Huamán): TED 0.0011473720; P' 261.07; R 93.25; última cuota 93.26; TCEA 51.09 %; VAN 20.01; mora 0.12.
+   - Juego 2 (María Huamán): TED 0.0011473720; P' 261.07; R 93.25; última cuota 93.26; TCEA 77.35 % (sobre el contado 249.80); VAN 20.01; mora 0.12.
    Ejecuta las pruebas y, si hace falta, un cálculo independiente con `node` para confirmar. No te fíes de lo que diga el código: recalcula.
 2. **Reglas:** hora de corte 17:00:00 inclusive, días de calendario exactos, base 360, solo pago completo, prelación mora → interés → capital, última cuota = saldo + interés, bisección TIR en [0, 0.01] con tolerancia 0.000001.
 3. **Trazabilidad:** cada RF01–RF13 implementado y probado; esquema con las 11 tablas y sus CHECK y UNIQUE de la sección 8; auditoría solo de inserción; baja lógica.

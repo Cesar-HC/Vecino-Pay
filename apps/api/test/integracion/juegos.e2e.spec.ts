@@ -243,9 +243,9 @@ describe('Juego 2 (T18 a T20, T22)', () => {
       interesGracia: '3.27',
       cuotaFija: '93.25',
       ultimaCuota: '93.26',
-      tceaPorcentaje: '51.09',
+      tceaPorcentaje: '77.35',
       van: '20.01',
-      tirDiaria: '0.0011469966',
+      tirDiaria: '0.0015927361',
       cokTea: '0.200000000',
       sumaValorActual: '269.81',
     });
@@ -274,7 +274,7 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     expect(k.compra.moneda).toBe('PEN');
     expect(k.compra.clienteId).toBe(maria);
     expect(k.totales).toEqual({ interes: '18.69', amortizacion: '261.07', monto: '279.76' });
-    expect(k.resumen).toMatchObject({ interesesTotales: '21.96', tirDiaria: '0.0011469966', tceaPorcentaje: '51.09', van: '20.01' });
+    expect(k.resumen).toMatchObject({ interesesTotales: '21.96', tirDiaria: '0.0015927361', tceaPorcentaje: '77.35', van: '20.01' });
     expect(k.flujoCaja.filas.slice(1).map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.33', '89.91', '88.56']);
     expect(k.flujoCaja.sumaValorActual).toBe('269.81');
     expect(k.flujoCaja.cokVigenteCoincide).toBe(true);

@@ -31,13 +31,13 @@ describe('Decisiones de cálculo', () => {
     expect(f2(sumaRedondeados.minus('249.80'))).toBe('20.00');
     expect(f2(r.van)).toBe('20.01');
   });
-  it('6.3k y Figura 39: la tolerancia se aplica a VA − P', () => {
-    expect(fN(r.tirDiaria, 10)).toBe('0.0011469966');
+  it('6.3k y Figura 39: la tolerancia se aplica a VA − Pc (precio contado)', () => {
+    expect(fN(r.tirDiaria, 10)).toBe('0.0015927361');
     const va = FLUJOS.reduce(
       (s, f) => s.plus(new Dec(f.monto).div(r.tirDiaria.plus(1).pow(f.t))),
       new Dec(0),
     );
-    expect(va.minus('257.80').abs().lt('0.000001')).toBe(true);
+    expect(va.minus('249.80').abs().lt('0.000001')).toBe(true);
   });
   it('VAN negativo se redondea con piso: -60.464056 da -60.46; trunc daría -60.45', () => {
     const alto = indicadoresVenta({ p: '257.80', pContado: '257.80', flujos: FLUJOS, cok: '5' });

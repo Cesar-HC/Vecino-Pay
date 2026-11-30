@@ -39,7 +39,10 @@ export function tirDiaria(p: Entrada, flujos: Flujo[]): Dec {
 }
 
 /**
- * IndicadoresVenta (Figura 41, 6.3k). La TCEA usa el precio de lista y el VAN el contado.
+ * IndicadoresVenta (Figura 41, 6.3k). La TIR, la TCEA y el VAN parten del precio contado, que es lo que el
+ * cliente recibe en realidad: la TCEA iguala las cuotas con el monto efectivamente recibido (Res. SBS
+ * N.° 3274-2017, art. 13.1), así que el sobreprecio de lista cuenta como costo del crédito. `p` (lista) se
+ * conserva en la firma para validar que lista >= contado en el simulador.
  * El VAN acumula sin redondear y aplica Red al final; los valores actuales redondeados solo se muestran.
  */
 export function indicadoresVenta(a: {
@@ -48,7 +51,7 @@ export function indicadoresVenta(a: {
   flujos: Flujo[];
   cok: Entrada;
 }) {
-  const tir = tirDiaria(a.p, a.flujos);
+  const tir = tirDiaria(a.pContado, a.flujos);
   const tedCok = tasaEfectivaDiaria({ tipo: 'EFECTIVA', valor: a.cok, plazo: 360 });
   const base = tedCok.plus(1);
   const sinRedondear = a.flujos.map((f) => aDec(f.monto).div(base.pow(f.t)));

@@ -13,7 +13,7 @@ DECLARE
   ted_maria  CONSTANT NUMERIC(18,15) := 0.001147371952051; -- NOMINAL 0.42, p = 360, c = 30
   tedm_maria CONSTANT NUMERIC(18,15) := 0.000314851458950; -- EFECTIVA 0.12, p = 360
   tem_maria  CONSTANT NUMERIC(18,15) := 0.034999999999986; -- (1 + ted_maria)^30 - 1
-  tcea_maria CONSTANT NUMERIC(16,10) := 0.5108647287;      -- Tabla 20: 51.09 %
+  tcea_maria CONSTANT NUMERIC(16,10) := 0.7734536375;      -- Tabla 20: 77.35 % (TIR sobre el contado 249.80)
   v_admin BIGINT; v_rosa BIGINT; v_u_luis BIGINT; v_tienda BIGINT; v_luis BIGINT; v_maria BIGINT; v_listado BIGINT;
 BEGIN
   IF EXISTS (SELECT 1 FROM tienda WHERE ruc = '10412587369') THEN
