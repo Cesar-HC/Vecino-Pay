@@ -1,4 +1,4 @@
-import { Dec, indicadoresVenta } from '../src';
+import { Dec, factorDeDias, indicadoresVenta } from '../src';
 import { f2, fN } from './apoyo';
 
 const FLUJOS = [
@@ -9,8 +9,8 @@ const FLUJOS = [
 const r = indicadoresVenta({ p: '257.80', pContado: '249.80', flujos: FLUJOS, cok: '0.20' });
 
 describe('Tabla 22: flujo de caja de la venta en cuotas', () => {
-  it('TED del COK 0.0005065770', () => {
-    expect(fN(r.tedCok, 10)).toBe('0.0005065770');
+  it('descuento con (1 + COK)^(t/360): 93.25 en el día 41 vale 91.33', () => {
+    expect(fN(new Dec('93.25').div(factorDeDias({ tep: '0.20', dias: 360 }, 41)), 2)).toBe('91.33');
   });
   it('valores actuales 91.33, 89.91 y 88.56', () => {
     expect(r.valoresActuales.map(f2)).toEqual(['91.33', '89.91', '88.56']);

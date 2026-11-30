@@ -260,12 +260,12 @@ export function D06Detalle() {
         <Tarjeta titulo="Si se paga con atraso">
           <p className="text-sm text-gray-700">
             Por cada día de atraso se agrega interés moratorio sobre el total: Mora = Total × [(1 +
-            TED<sub>m</sub>)<sup>días</sup> − 1].
+            TEA<sub>m</sub>)<sup>días/360</sup> − 1].
             {c && (
               <>
                 {' '}
-                Tasa moratoria {formatearTasaResumida(c.valorTasaMora)}; TED<sub>m</sub>{' '}
-                {formatearTasa(c.tedMora)}.
+                Tasa moratoria {formatearTasaResumida(c.valorTasaMora)}; TEA<sub>m</sub>{' '}
+                {formatearTasa(c.teaMora)}.
               </>
             )}
           </p>
@@ -280,13 +280,16 @@ export function D06Detalle() {
         </Tarjeta>
         <Tarjeta titulo="Cómo se calcula">
           <p className="text-sm text-gray-700">
-            Interés de cada compra = Capital × [(1 + TED)<sup>días</sup> − 1], con los días exactos
+            Interés de cada compra = Capital × [(1 + TEP)<sup>días/p</sup> − 1], con los días exactos
             desde la fecha operativa hasta la fecha de pago, redondeado compra por compra.
           </p>
           {primera && c && (
             <p className="mt-2 text-sm text-gray-700">
-              {primera.ticket}: {m(primera.capital)} × [(1 + {formatearTasa(c.ted)})
-              <sup>{primera.dias}</sup> − 1] = {m(primera.interes)}
+              {primera.ticket}: {m(primera.capital)} × [(1 + {formatearTasa(l.tasa.tep)})
+              <sup>
+                {primera.dias}/{l.tasa.dias}
+              </sup>{' '}
+              − 1] = {m(primera.interes)}
             </p>
           )}
         </Tarjeta>

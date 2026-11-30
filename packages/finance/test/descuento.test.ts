@@ -7,7 +7,7 @@ import {
 import { f2, fN } from './apoyo';
 
 describe('Tabla 14 y 6.3l: valor de hoy de S/ 228.42 con 10 días', () => {
-  const r = valorHoy({ vn: '228.42', tea: '0.45', td: 10 });
+  const r = valorHoy({ vn: '228.42', tasa: { tep: '0.45', dias: 360 }, td: 10 });
 
   it('TE 1.0374657 % y d 1.0268129 %', () => {
     expect(fN(r.te.times(100), 7)).toBe('1.0374657');

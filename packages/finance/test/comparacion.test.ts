@@ -1,5 +1,5 @@
 import { Dec, interesCompra, interesSimple, montoCompuesto, montoSimple } from '../src';
-import { f2, VARIANTES_TED } from './apoyo';
+import { f2, VARIANTES_TASA } from './apoyo';
 
 const FILAS: [string, number, string, string][] = [
   ['44.20', 35, '1.63', '1.93'],
@@ -9,15 +9,15 @@ const FILAS: [string, number, string, string][] = [
   ['52.30', 8, '0.43', '0.52'],
 ];
 
-describe.each(VARIANTES_TED)('Tabla 15: compuesto frente a simple, con %s', (_n, t) => {
+describe.each(VARIANTES_TASA)('Tabla 15: compuesto frente a simple, con %s', (_n, t) => {
   it.each(FILAS)('P %s, %i días: compuesto %s, simple %s', (p, d, compuesto, simple) => {
-    expect(f2(interesCompra(p, t.tedLuis, d))).toBe(compuesto);
+    expect(f2(interesCompra(p, t.tasaLuis, d))).toBe(compuesto);
     expect(f2(interesSimple(p, '0.45', d))).toBe(simple);
   });
   it('totales 4.80 y 5.74', () => {
     const total = (f: (p: string, d: number) => Dec) =>
       FILAS.reduce((s, [p, d]) => s.plus(f(p, d)), new Dec(0));
-    expect(f2(total((p, d) => interesCompra(p, t.tedLuis, d)))).toBe('4.80');
+    expect(f2(total((p, d) => interesCompra(p, t.tasaLuis, d)))).toBe('4.80');
     expect(f2(total((p, d) => interesSimple(p, '0.45', d)))).toBe('5.74');
   });
 });

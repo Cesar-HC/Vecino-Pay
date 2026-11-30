@@ -311,8 +311,8 @@ export function D07Pago() {
               </dl>
               {q.diasMora > 0 && cliente.data && (
                 <p className="mt-2 text-xs text-gray-600">
-                  Mora = {m(l.total)} × [(1 + {formatearTasa(cliente.data.tedMora)})
-                  <sup>{q.diasMora}</sup> − 1] = {m(q.mora)}
+                  Mora = {m(l.total)} × [(1 + {formatearTasa(cliente.data.teaMora)})
+                  <sup>{q.diasMora}/360</sup> − 1] = {m(q.mora)}
                 </p>
               )}
             </Tarjeta>

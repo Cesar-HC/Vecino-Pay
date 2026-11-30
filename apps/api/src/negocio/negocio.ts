@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Injectable } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { aDec, Dec, capitalPorCobrar, fechaOperativaLocal, interesCompra, partesLima, usoLimite, diasEntre } from '@vecinopay/finance';
+import { tasaCliente } from '../clientes/tasas-cliente';
 import { BdService } from '../bd/bd.service';
 import { aDecBd, deFechaBd, dePartesBd } from '../bd/conversiones';
 import { calcularSu } from '../clientes/saldos';
@@ -98,7 +99,7 @@ export class NegocioService {
           const cliente = deMoneda.find((y) => y.id === x.cliente_id);
           if (cliente) {
             const fechaPago = deFechaBd(x.fecha_pago);
-            const interes = interesCompra(lista, aDecBd(cliente.ted), diasEntre(operativa, fechaPago));
+            const interes = interesCompra(lista, tasaCliente(cliente), diasEntre(operativa, fechaPago));
             sumarEn(cobros, fechaPago, lista.plus(interes));
           }
         }

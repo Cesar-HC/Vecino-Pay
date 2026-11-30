@@ -2,6 +2,7 @@ import {
   capitalCapitalizado,
   cuotaFrancesa,
   ErrorFinanciero,
+  factorDeDias,
   indicadoresVenta,
   listadoDePago,
   liquidarAFecha,
@@ -10,22 +11,22 @@ import {
   simularVentaEnCuotas,
   tirDiaria,
 } from '../src';
-import { f2, fN, VARIANTES_TED } from './apoyo';
+import { f2, fN, VARIANTES_TASA } from './apoyo';
 
 const COMPRA = { p: '257.80', n: 3, fechaOperativa: '2026-09-15', fechaPago: '2026-09-26' };
 const COK = '0.20';
 
-describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
-  const plan = planDeCuotas({ ...COMPRA, ted: t.tedMaria });
+describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
+  const plan = planDeCuotas({ ...COMPRA, tasa: t.tasaMaria });
   const flujos = plan.filas.map((f) => ({ monto: f.cuota, t: f.t }));
 
   describe('Tabla 18: variables intermedias', () => {
     it('g = 11 y factor de gracia 1.0126937', () => {
       expect(plan.g).toBe(11);
-      expect(fN(t.tedMaria.plus(1).pow(11), 7)).toBe('1.0126937');
+      expect(fN(factorDeDias(t.tasaMaria, 11), 7)).toBe('1.0126937');
     });
     it("P' = 261.07, desde 261.0724", () => {
-      expect(fN(t.tedMaria.plus(1).pow(11).times('257.80'), 4)).toBe('261.0724');
+      expect(fN(factorDeDias(t.tasaMaria, 11).times('257.80'), 4)).toBe('261.0724');
       expect(f2(plan.capitalCapitalizado)).toBe('261.07');
     });
     it('suma de factores 2.7995334 y R = 93.25', () => {
@@ -37,7 +38,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
       expect(plan.filas.map((f) => f.t)).toEqual([41, 72, 102]);
     });
     it('si todos los meses tuvieran 30 días la cuota sería 93.18 (6.4)', () => {
-      expect(f2(cuotaFrancesa('261.07', t.tedMaria, [30, 60, 90]).cuota)).toBe('93.18');
+      expect(f2(cuotaFrancesa('261.07', t.tasaMaria, [30, 60, 90]).cuota)).toBe('93.18');
     });
   });
 
@@ -84,7 +85,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
         compras: [],
         cuotas: [{ ref: 'T-000284-1', ...cuotaUno }],
         fechaPago: f.vence,
-        ted: t.tedMaria,
+        tasa: t.tasaMaria,
       });
       expect(r.items).toHaveLength(1);
       expect(r.items[0].tipo).toBe('CUOTA');
@@ -107,7 +108,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
           { ref: 'Q1', ...cuotaUno },
         ],
         fechaPago: '2026-10-26',
-        ted: t.tedMaria,
+        tasa: t.tasaMaria,
       });
       expect(r.items.map((i) => i.ref)).toEqual(['C1', 'C2', 'Q1', 'Q2']);
       expect(r.items.map((i) => i.orden)).toEqual([1, 2, 3, 4]);
@@ -147,7 +148,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
     it('mora de la cuota 2 el 30/11: 4 días, 0.12, total 93.37', () => {
       const r = liquidarAFecha({
         total: '93.25',
-        tedMora: t.tedmMaria,
+        tasaMora: t.moraMaria,
         fechaPago: '2026-11-26',
         fechaOperativaPago: '2026-11-30',
       });
@@ -161,7 +162,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
         total: fila.cuota,
         interes: fila.interes,
         capital: fila.amortizacion,
-        tedMora: t.tedmMaria,
+        tasaMora: t.moraMaria,
         fechaPago: fila.vence,
         fechaOperativaPago: '2026-11-30',
         montoPagado: '93.37',
@@ -180,7 +181,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
       const s = simularVentaEnCuotas({
         p: '257.80',
         pContado: '249.80',
-        ted: t.tedMaria,
+        tasa: t.tasaMaria,
         n: 3,
         maxMeses: 3,
         cok: COK,
@@ -198,7 +199,7 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
         simularVentaEnCuotas({
           p: '257.80',
           pContado: '249.80',
-          ted: t.tedMaria,
+          tasa: t.tasaMaria,
           n: 4,
           maxMeses: 3,
           cok: COK,
@@ -212,18 +213,18 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
 
   describe('Casos límite del cronograma', () => {
     it('n = 1: la única cuota es saldo más interés', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 1, ted: t.tedMaria });
+      const r = planDeCuotas({ ...COMPRA, n: 1, tasa: t.tasaMaria });
       expect(r.filas).toHaveLength(1);
       expect(f2(r.filas[0].saldoFinal)).toBe('0.00');
       expect(f2(r.filas[0].amortizacion)).toBe('261.07');
       expect(f2(r.filas[0].cuota)).toBe('270.21');
     });
     it('n = 2 termina en saldo 0', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 2, ted: t.tedMaria });
+      const r = planDeCuotas({ ...COMPRA, n: 2, tasa: t.tasaMaria });
       expect(f2(r.filas[1].saldoFinal)).toBe('0.00');
     });
     it('n = 12 cruza el año, usa días reales y termina en saldo 0', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 12, ted: t.tedMaria });
+      const r = planDeCuotas({ ...COMPRA, n: 12, tasa: t.tasaMaria });
       expect(r.filas[3].vence).toBe('2027-01-26');
       expect(r.filas[11].vence).toBe('2027-09-26');
       expect(r.filas[11].T).toBe(365);
@@ -231,17 +232,17 @@ describe.each(VARIANTES_TED)('Juego 2, María Huamán, con %s', (_n, t) => {
       expect(f2(r.totalAmortizacion)).toBe('261.07');
     });
     it("compra el mismo día de pago: g = 0 y P' = P", () => {
-      const r = planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-26', ted: t.tedMaria });
+      const r = planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-26', tasa: t.tasaMaria });
       expect(r.g).toBe(0);
       expect(f2(r.capitalCapitalizado)).toBe('257.80');
     });
     it('fecha de compra posterior a la de pago lanza error', () => {
       expect(() =>
-        planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-27', ted: t.tedMaria }),
+        planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-27', tasa: t.tasaMaria }),
       ).toThrow('no puede ser posterior');
     });
     it('capitalCapitalizado usa los días de gracia', () => {
-      expect(f2(capitalCapitalizado('257.80', t.tedMaria, 0))).toBe('257.80');
+      expect(f2(capitalCapitalizado('257.80', t.tasaMaria, 0))).toBe('257.80');
     });
   });
 });

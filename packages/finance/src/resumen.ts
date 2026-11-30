@@ -1,5 +1,6 @@
 import { aDec, Dec, Entrada, soles } from './decimal';
 import { liquidarAFecha, Moneda, simboloMoneda } from './pago';
+import { Tasa } from './tasas';
 import { validarMontoPositivo } from './validaciones';
 
 /** 6.3i: Disp = L − SU. SU es siempre un dato de entrada: el motor no decide cómo se obtiene. */
@@ -36,17 +37,17 @@ export function usoLimite(su: Entrada, limite: Entrada): Dec {
   return aDec(su).div(aDec(limite)).times(100);
 }
 
-/** 6.3m: Deuda_h = T + Red(T·[(1+TEDm)^D(Fpago,h) − 1]) + S_pend. */
+/** 6.3m: Deuda_h = T + Red(T·[(1 + TEPm)^(D(Fpago,h)/pm) − 1]) + S_pend. */
 export function deudaALaFecha(a: {
   total: Entrada;
-  tedMora: Entrada;
+  tasaMora: Tasa;
   fechaPago: string;
   hoy: string;
   saldoPendiente: Entrada;
 }): Dec {
   const { totalALaFecha } = liquidarAFecha({
     total: a.total,
-    tedMora: a.tedMora,
+    tasaMora: a.tasaMora,
     fechaPago: a.fechaPago,
     fechaOperativaPago: a.hoy,
   });

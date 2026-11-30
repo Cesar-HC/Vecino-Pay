@@ -15,6 +15,7 @@ import {
   tea,
   valorHoy,
 } from '@vecinopay/finance';
+import { tasaCliente, tasaMoraCliente } from '../clientes/tasas-cliente';
 import { IsIn, IsString, MaxLength } from 'class-validator';
 import { armarDetalle } from '../auditoria/detalle';
 import { Ambito } from '../bd/ambito-tienda';
@@ -98,7 +99,7 @@ export async function detalleListado(bd: Ambito, id: bigint, clienteId: bigint |
     ? null
     : liquidarAFecha({
         total: aDecBd(l.total),
-        tedMora: aDecBd(l.cliente.ted_mora),
+        tasaMora: tasaMoraCliente(l.cliente),
         fechaPago: deFechaBd(l.fecha_pago),
         fechaOperativaPago: fechaOperativaHoy,
       });
@@ -106,7 +107,8 @@ export async function detalleListado(bd: Ambito, id: bigint, clienteId: bigint |
     ...listadoResumenDto(l, fechaOperativaHoy),
     moneda,
     cliente: `${l.cliente.nombres} ${l.cliente.apellidos}`,
-    tasa: aTasa(l.cliente.ted),
+    tasa: { tep: aTasa(tasaCliente(l.cliente).tep, 10), dias: tasaCliente(l.cliente).dias },
+    tasaMora: { tep: aTasa(l.cliente.ted_mora), dias: 1 },
     items: l.listado_item.map((i) => {
       const compra = i.compra ?? i.cuota?.compra ?? null;
       const registro = i.compra ? dePartesBd(i.compra.fecha_hora) : null;
@@ -221,7 +223,7 @@ export class ListadosService {
     const fechaPago = deFechaBd(l.fecha_pago);
     const td = diasEntre(fecha, fechaPago);
     if (td < 0) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha no puede ser posterior a la fecha de pago.');
-    const r = valorHoy({ vn: aDecBd(l.total), tea: tea(aDecBd(l.cliente.ted)), td });
+    const r = valorHoy({ vn: aDecBd(l.total), tasa: tasaCliente(l.cliente), td });
     return {
       td,
       te: aTasa(r.te, 10),
@@ -239,7 +241,7 @@ export class ListadosService {
     const fechaOperativaPago = fechaOperativaLocal(real.fecha, real.hora);
     const a = liquidarAFecha({
       total: aDecBd(l.total),
-      tedMora: aDecBd(l.cliente.ted_mora),
+      tasaMora: tasaMoraCliente(l.cliente),
       fechaPago: deFechaBd(l.fecha_pago),
       fechaOperativaPago,
     });
@@ -281,7 +283,7 @@ export class ListadosService {
         total: aDecBd(l.total),
         interes: aDecBd(l.total_interes),
         capital: aDecBd(l.total_capital),
-        tedMora: aDecBd(l.cliente.ted_mora),
+        tasaMora: tasaMoraCliente(l.cliente),
         fechaPago: deFechaBd(l.fecha_pago),
         fechaOperativaPago,
         montoPagado: d.montoPagado,

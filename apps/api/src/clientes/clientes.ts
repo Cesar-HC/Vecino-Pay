@@ -17,7 +17,9 @@ import {
   validarMaxMeses,
   validarMontoPositivo,
   validarTasa,
+  tasaDelPeriodo,
 } from '@vecinopay/finance';
+import { tasaMoraCliente } from './tasas-cliente';
 import { Type } from 'class-transformer';
 import { Equals, IsDefined, IsIn, IsInt, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { Inject } from '@nestjs/common';
@@ -153,6 +155,7 @@ export class ClientesService {
       valorTasaMora: aTasa(c.valor_tasa_mora, 9),
       ted: aTasa(c.ted),
       tedMora: aTasa(c.ted_mora),
+      teaMora: aTasa(tea(tasaMoraCliente(c))),
       activado: c.usuario_id !== null,
       estado: c.estado,
       su: aSoles(su),
@@ -200,7 +203,7 @@ export class ClientesService {
       cuotasSinListar: compras.flatMap((k) =>
         k.cuota.filter((q) => q.estado === 'PENDIENTE' && q.listado_item.length === 0).map((q) => aDecBd(q.amortizacion)),
       ),
-      tedMora: aDecBd(x.ted_mora),
+      tasaMora: tasaMoraCliente(x),
       hoy,
     });
     return {
@@ -374,8 +377,9 @@ export class ClientesController {
   @HttpCode(200)
   @Post('calcular-tasas')
   calcular(@Body() d: CalcularTasasDto) {
-    const { ted } = calcularTasaCliente(d.tasa);
-    return { ted: aTasa(ted), tem: aTasa(tem(ted)), tea: aTasa(tea(ted)) };
+    const { pactada } = calcularTasaCliente(d.tasa);
+    const t = tasaDelPeriodo(pactada);
+    return { tep: aTasa(t.tep, 10), diasTep: t.dias, tem: aTasa(tem(t)), tea: aTasa(tea(t)) };
   }
 
   @Post()

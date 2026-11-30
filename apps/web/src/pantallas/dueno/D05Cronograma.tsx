@@ -30,7 +30,7 @@ export function FlujoCaja({ flujo, moneda }: { flujo: Cronograma['flujoCaja']; m
     <>
       <p className="mb-2 text-sm text-gray-600">
         Valor actual al COK de la tienda: {formatearTasa(flujo.cokTea, 2)} TEA.
-        <Ayuda texto="Cada cuota traída al día de la compra con el COK: cuota / (1 + TEDcok)^t. Ejemplo: 93.25 en el día 41 vale 91.33." />
+        <Ayuda texto="Cada cuota traída al día de la compra con el COK: cuota / (1 + COK)^(t/360). Ejemplo: 93.25 en el día 41 vale 91.33." />
       </p>
       <Tabla
         columnas={['Momento', 'Día', 'Flujo', 'Valor actual']}
@@ -229,7 +229,7 @@ export function D05Detalle() {
           ))}
         </Tabla>
         <p className="mt-2 text-xs text-gray-500">
-          Interés = Red(saldo inicial × [(1 + TED)^días − 1]), con los días reales del período.
+          Interés = Red(saldo inicial × [(1 + TEP)^(días/p) − 1]), con los días reales del período.
           Amortización = cuota − interés. Saldo final = saldo inicial − amortización. La última
           cuota es el saldo más su interés, para que el saldo final sea cero.
         </p>

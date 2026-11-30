@@ -9,10 +9,9 @@ import {
   liquidarAFecha,
   registrarPago,
   tasaDeDias,
-  tea,
   valorHoy,
 } from '../src';
-import { f2, fN, VARIANTES_TED } from './apoyo';
+import { f2, fN, VARIANTES_TASA } from './apoyo';
 import { ErrorFinanciero as ErrorFinancieroMora } from '../src/errores';
 import { itemMora } from '../src/listado';
 
@@ -30,15 +29,15 @@ const entrada = COMPRAS.map((c) => ({
   fechaOperativa: fechaOperativaLocal(c.fecha, c.hora),
 }));
 
-describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
+describe.each(VARIANTES_TASA)('Juego 1, Luis Quispe, con %s', (_n, t) => {
   describe('Tabla 16: compras del ciclo', () => {
-    const listado = listadoDePago({ compras: entrada, fechaPago: FECHA_PAGO, ted: t.tedLuis });
+    const listado = listadoDePago({ compras: entrada, fechaPago: FECHA_PAGO, tasa: t.tasaLuis });
 
     it('días 35, 27, 21, 13 y 8', () => {
       expect(listado.items.map((i) => i.dias)).toEqual([35, 27, 21, 13, 8]);
     });
     it('factores de interés', () => {
-      expect(listado.items.map((i) => fN(tasaDeDias(t.tedLuis, i.dias), 7))).toEqual([
+      expect(listado.items.map((i) => fN(tasaDeDias(t.tasaLuis, i.dias), 7))).toEqual([
         '0.0367846',
         '0.0282592',
         '0.0219111',
@@ -70,12 +69,12 @@ describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
       expect(f2(listado.total)).toBe('228.42');
     });
     it('verificación de T-000231: 1.6259 sin redondear y 1.63 redondeado', () => {
-      expect(fN(tasaDeDias(t.tedLuis, 35).times('44.20'), 4)).toBe('1.6259');
-      expect(f2(interesCompra('44.20', t.tedLuis, 35))).toBe('1.63');
+      expect(fN(tasaDeDias(t.tasaLuis, 35).times('44.20'), 4)).toBe('1.6259');
+      expect(f2(interesCompra('44.20', t.tasaLuis, 35))).toBe('1.63');
     });
     it('el interés se redondea compra por compra antes de sumar', () => {
       const sinRedondear = listado.items.reduce(
-        (s, i) => s.plus(i.capital.times(tasaDeDias(t.tedLuis, i.dias))),
+        (s, i) => s.plus(i.capital.times(tasaDeDias(t.tasaLuis, i.dias))),
         new Dec(0),
       );
       expect(fN(sinRedondear, 4)).toBe('4.7968');
@@ -85,7 +84,7 @@ describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
       const desordenada = listadoDePago({
         compras: [...entrada].reverse(),
         fechaPago: FECHA_PAGO,
-        ted: t.tedLuis,
+        tasa: t.tasaLuis,
       });
       expect(desordenada.items.map((i) => i.ref)).toEqual(COMPRAS.map((c) => c.ref));
       expect(desordenada.items.map((i) => i.orden)).toEqual([1, 2, 3, 4, 5]);
@@ -98,7 +97,7 @@ describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
           { ref: 'A', fechaOperativa: '2026-09-05', capital: '1.00' },
         ],
         fechaPago: FECHA_PAGO,
-        ted: t.tedLuis,
+        tasa: t.tasaLuis,
       });
       expect(r.items.map((i) => i.ref)).toEqual(['B', 'A']);
     });
@@ -109,7 +108,7 @@ describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
       total: '228.42',
       interes: '4.80',
       capital: '223.62',
-      tedMora: t.tedmLuis,
+      tasaMora: t.moraLuis,
       fechaPago: FECHA_PAGO,
     };
 
@@ -189,7 +188,7 @@ describe.each(VARIANTES_TED)('Juego 1, Luis Quispe, con %s', (_n, t) => {
       expect(f2(creditoDisponible('500.00', '21.30'))).toBe('478.70');
     });
     it('valor de hoy el 16/09: 10 días, d 1.0268129 %, descuento 2.35, neto 226.07', () => {
-      const r = valorHoy({ vn: '228.42', tea: tea(t.tedLuis), td: 10 });
+      const r = valorHoy({ vn: '228.42', tasa: t.tasaLuis, td: 10 });
       expect(fN(r.te.times(100), 7)).toBe('1.0374657');
       expect(fN(r.d.times(100), 7)).toBe('1.0268129');
       expect(f2(r.descuento)).toBe('2.35');

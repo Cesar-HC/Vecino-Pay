@@ -29,7 +29,7 @@ import {
 const plan = (p: string, n: number) =>
   planDeCuotas({
     p,
-    ted: '0.0011473720',
+    tasa: { tep: '0.035', dias: 30 },
     n,
     fechaOperativa: '2026-09-15',
     fechaPago: '2026-09-26',
@@ -104,7 +104,7 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
         listadoDePago({
           compras: [{ ref: 'X', fechaOperativa: '2026-09-27', capital: '1' }],
           fechaPago: '2026-09-26',
-          ted: '0.001',
+          tasa: { tep: '0.001', dias: 1 },
         }),
       'no puede ser posterior',
     ],
@@ -114,7 +114,7 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
       () =>
         planDeCuotas({
           p: '0',
-          ted: '0.001',
+          tasa: { tep: '0.001', dias: 1 },
           n: 1,
           fechaOperativa: '2026-09-15',
           fechaPago: '2026-09-26',
@@ -126,7 +126,7 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
       () =>
         planDeCuotas({
           p: '1',
-          ted: '0.001',
+          tasa: { tep: '0.001', dias: 1 },
           n: 1.5,
           fechaOperativa: '2026-09-15',
           fechaPago: '2026-09-26',
@@ -147,7 +147,7 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
           total: '100.00',
           interes: '1.00',
           capital: '1.00',
-          tedMora: '0.001',
+          tasaMora: { tep: '0.001', dias: 1 },
           fechaPago: '2026-09-26',
           fechaOperativaPago: '2026-09-26',
           montoPagado: '100.00',
@@ -156,35 +156,35 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
     ],
     ['MONTO', () => plan('0.02', 4), 'demasiado pequeño'],
     ['MONTO', () => plan('0.01', 3), 'demasiado pequeño'],
-    ['TASA_VALOR', () => tasaDeDias('-2', 3), 'mayor que cero'],
-    ['TASA_VALOR', () => capitalCapitalizado('10', '0', 3), 'mayor que cero'],
-    ['TASA_VALOR', () => cuotaFrancesa('10', '-1', [30]), 'mayor que cero'],
+    ['TASA_VALOR', () => tasaDeDias({ tep: '-2', dias: 1 }, 3), 'mayor que cero'],
+    ['TASA_VALOR', () => capitalCapitalizado('10', { tep: '0', dias: 1 }, 3), 'mayor que cero'],
+    ['TASA_VALOR', () => cuotaFrancesa('10', { tep: '-1', dias: 1 }, [30]), 'mayor que cero'],
     [
       'TASA_VALOR',
       () =>
         liquidarAFecha({
           total: '10',
-          tedMora: '-0.5',
+          tasaMora: { tep: '-0.5', dias: 1 },
           fechaPago: '2026-09-26',
           fechaOperativaPago: '2026-09-27',
         }),
       'mayor que cero',
     ],
-    ['ENTERO', () => tasaDeDias('0.001', -1), 'no puede ser negativo'],
-    ['ENTERO', () => capitalCapitalizado('10', '0.001', -1), 'no puede ser negativo'],
-    ['ENTERO', () => valorHoy({ vn: '10', tea: '0.45', td: -1 }), 'no puede ser negativo'],
+    ['ENTERO', () => tasaDeDias({ tep: '0.001', dias: 1 }, -1), 'no puede ser negativo'],
+    ['ENTERO', () => capitalCapitalizado('10', { tep: '0.001', dias: 1 }, -1), 'no puede ser negativo'],
+    ['ENTERO', () => valorHoy({ vn: '10', tasa: { tep: '0.45', dias: 360 }, td: -1 }), 'no puede ser negativo'],
     ['ENTERO', () => sumarDias('2026-09-26', 0.5), 'número entero'],
     ['ENTERO', () => sumarMeses('2026-09-26', 1.5), 'número entero'],
-    ['CUOTAS_RANGO', () => cuotaFrancesa('10', '0.001', []), 'como mínimo 1'],
+    ['CUOTAS_RANGO', () => cuotaFrancesa('10', { tep: '0.001', dias: 1 }, []), 'como mínimo 1'],
     ['FECHA', () => fechaOperativa(new Date('x')), 'no es una fecha válida'],
-    ['FECHA', () => listadoDePago({ compras: [], fechaPago: 'xx', ted: '0.001' }), 'no es válida'],
+    ['FECHA', () => listadoDePago({ compras: [], fechaPago: 'xx', tasa: { tep: '0.001', dias: 1 } }), 'no es válida'],
     [
       'PRECIO_LISTA',
       () =>
         simularVentaEnCuotas({
           p: '10.00',
           pContado: '11.00',
-          ted: '0.001',
+          tasa: { tep: '0.001', dias: 1 },
           n: 1,
           maxMeses: 3,
           cok: '0.20',
@@ -226,7 +226,7 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
       total: '10.00',
       interes: '1.00',
       capital: '9.00',
-      tedMora: '0.001',
+      tasaMora: { tep: '0.001', dias: 1 },
       fechaPago: '2026-09-26',
       fechaOperativaPago: '2026-09-26',
       montoPagado: '1.00',

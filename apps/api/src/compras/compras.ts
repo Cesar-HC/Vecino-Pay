@@ -20,6 +20,7 @@ import {
   usoLimite,
   validarModalidad,
 } from '@vecinopay/finance';
+import { tasaCliente } from '../clientes/tasas-cliente';
 import { Type } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsIn, IsInt, Matches, ValidateIf, ValidateNested } from 'class-validator';
 import { Ambito } from '../bd/ambito-tienda';
@@ -98,7 +99,7 @@ async function calcularCompra(
 
   const fechaOperativa = fechaOperativaLocal(p.fecha, p.hora);
   const ciclo = asignarCiclo({ fechaOperativa, diaCorte: cliente.dia_corte, diaPago: cliente.dia_pago });
-  const ted = aDecBd(cliente.ted);
+  const tasa = tasaCliente(cliente);
   const su = calcularSu(await comprasParaSu(bd, clienteId));
   const limite = evaluarLimite({
     monto: montoLista,
@@ -112,7 +113,7 @@ async function calcularCompra(
       ? simularVentaEnCuotas({
           p: montoLista,
           pContado: montoContado,
-          ted,
+          tasa,
           n: dto.numCuotas as number,
           maxMeses: cliente.max_meses,
           cok: cokTea,
@@ -122,7 +123,7 @@ async function calcularCompra(
         })
       : null;
 
-  return { cliente, detalle, montoLista, montoContado, fechaOperativa, ciclo, ted, su, limite, venta };
+  return { cliente, detalle, montoLista, montoContado, fechaOperativa, ciclo, tasa, su, limite, venta };
 }
 
 function compraDto(c: compra & { cuota?: cuota[] }) {
@@ -203,7 +204,7 @@ export class ComprasService {
         finMes: r.venta
           ? undefined
           : (() => {
-              const interes = interesCompra(r.montoLista, r.ted, dias);
+              const interes = interesCompra(r.montoLista, r.tasa, dias);
               return { dias, interes: aSoles(interes), total: aSoles(r.montoLista.plus(interes)) };
             })(),
         cuotas: r.venta
@@ -303,7 +304,7 @@ export class ComprasService {
               num_cuotas: dto.numCuotas,
               dias_gracia: v.plan.g,
               capital_capitalizado: v.plan.capitalCapitalizado.toFixed(2),
-              tem: cuantizarTasa(tem(r.ted)).toFixed(15),
+              tem: cuantizarTasa(tem(r.tasa)).toFixed(15),
               cuota_fija: v.plan.cuotaFija.toFixed(2),
               tcea: cuantizarTasa(v.indicadores.tcea, 10).toFixed(10),
               van: v.indicadores.van.toFixed(2),

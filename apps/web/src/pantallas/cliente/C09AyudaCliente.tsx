@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/api';
-import { formatearMonto, formatearTasaDiaria } from '../../lib/formato';
+import { formatearMonto, formatearTasa } from '../../lib/formato';
 import { Cargando, PanelError, Titulo } from '../../ui/base';
 import { ErrorApi } from '../../api/cliente';
 
@@ -37,7 +37,7 @@ export default function C09AyudaCliente() {
         {/* Fórmula matemática */}
         <div className="my-4 rounded-xl bg-gray-50 p-4 text-center border border-gray-100">
           <div className="font-mono text-base font-bold text-vecino-primario">
-            I = P × [(1 + TED)<sup>d</sup> - 1]
+            I = P × [(1 + TEP)<sup>d/p</sup> - 1]
           </div>
           <div className="mt-1 text-xs text-gray-400">Total a pagar = P + I</div>
         </div>
@@ -51,10 +51,16 @@ export default function C09AyudaCliente() {
             </span>
           </div>
           <div className="flex gap-2">
-            <span className="font-mono font-bold text-vecino-oscuro w-10 flex-none">TED:</span>
+            <span className="font-mono font-bold text-vecino-oscuro w-10 flex-none">TEP:</span>
             <span>
-              <strong>Tasa Efectiva Diaria:</strong> Calculada a partir de la tasa pactada con tu
-              tienda dividida en base 360 días.
+              <strong>Tasa efectiva del período:</strong> La tasa pactada con tu tienda. Si es
+              nominal, es la tasa dividida entre las capitalizaciones de su plazo.
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <span className="font-mono font-bold text-vecino-oscuro w-10 flex-none">p:</span>
+            <span>
+              <strong>Días de esa tasa:</strong> 360 si es anual, 30 si es mensual.
             </span>
           </div>
           <div className="flex gap-2">
@@ -95,15 +101,17 @@ export default function C09AyudaCliente() {
                 <span className="font-bold">{formatearMonto(ej.capital)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Tasa Diaria (TED):</span>
-                <span>{formatearTasaDiaria(ej.ted)}</span>
+                <span>Tasa del período (TEP):</span>
+                <span>
+                  {formatearTasa(ej.tep)} cada {ej.diasTep} días
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Días hasta el pago (d):</span>
                 <span>{ej.dias} días</span>
               </div>
               <div className="flex justify-between">
-                <span>Factor [(1+TED)ᵈ - 1]:</span>
+                <span>Factor [(1+TEP)^(d/p) - 1]:</span>
                 <span>{ej.factor}</span>
               </div>
               <div className="flex justify-between border-t border-emerald-200 pt-1 font-bold text-emerald-900">

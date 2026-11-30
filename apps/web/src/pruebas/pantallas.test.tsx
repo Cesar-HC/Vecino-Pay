@@ -211,6 +211,7 @@ const LUIS = {
   moneda: 'PEN',
   maxMeses: 3,
   tedMora: '0.000264785548963',
+  teaMora: '0.100000000000000',
 };
 const P003 = {
   id: '30',

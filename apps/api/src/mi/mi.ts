@@ -12,7 +12,9 @@ import {
   red,
   tasaDeDias,
   usoLimite,
+  Tasa,
 } from '@vecinopay/finance';
+import { tasaCliente, tasaMoraCliente } from '../clientes/tasas-cliente';
 import { compra, cuota, listado_item, listado_pago } from '@prisma/client';
 import { numeroCuenta } from '../auth/auth.service';
 import { BdService } from '../bd/bd.service';
@@ -75,7 +77,7 @@ export class MiService {
       cliente: { nombre: `${yo.nombres} ${yo.apellidos}`, numeroCuenta: numeroCuenta(yo.id) },
       tienda: { nombreComercial: yo.tienda.nombre_comercial },
       moneda: yo.moneda,
-      proximoPago: proximo ? this.pagoDeListado(proximo, aDecBd(yo.ted_mora), hoy) : this.pagoProyectado(pendientesDeListar, aDecBd(yo.ted), hoy),
+      proximoPago: proximo ? this.pagoDeListado(proximo, tasaMoraCliente(yo), hoy) : this.pagoProyectado(pendientesDeListar, tasaCliente(yo), hoy),
       credito: {
         limite: aSoles(limite),
         usado: aSoles(su),
@@ -94,9 +96,9 @@ export class MiService {
   }
 
   /** Con la mora a la fecha: es lo que el pago exacto exige hoy. */
-  private pagoDeListado(l: listado_pago, tedMora: Dec, hoy: string) {
+  private pagoDeListado(l: listado_pago, tasaMora: Tasa, hoy: string) {
     const fecha = deFechaBd(l.fecha_pago);
-    const a = liquidarAFecha({ total: aDecBd(l.total), tedMora, fechaPago: fecha, fechaOperativaPago: hoy });
+    const a = liquidarAFecha({ total: aDecBd(l.total), tasaMora, fechaPago: fecha, fechaOperativaPago: hoy });
     return {
       total: aSoles(l.total),
       capital: aSoles(l.total_capital),
@@ -110,14 +112,14 @@ export class MiService {
   }
 
   /** Sin listado emitido: lo que vencerá en la próxima fecha de pago, proyectado desde las fechas guardadas. */
-  private pagoProyectado(compras: CompraSinListar[], ted: Dec, hoy: string) {
+  private pagoProyectado(compras: CompraSinListar[], tasa: Tasa, hoy: string) {
     const filas = compras.flatMap((x) => {
       if (x.modalidad === 'FIN_MES') {
         if (x.listado_item.length) return [];
         const r = dePartesBd(x.fecha_hora);
         const fecha = deFechaBd(x.fecha_pago);
         const capital = aDecBd(x.monto_lista);
-        return [{ fecha, capital, interes: interesCompra(capital, ted, diasEntre(fechaOperativaLocal(r.fecha, r.hora), fecha)) }];
+        return [{ fecha, capital, interes: interesCompra(capital, tasa, diasEntre(fechaOperativaLocal(r.fecha, r.hora), fecha)) }];
       }
       return x.cuota
         .filter((q) => q.estado === 'PENDIENTE' && q.listado_item.length === 0)
@@ -247,14 +249,15 @@ export class MiService {
     const r = dePartesBd(x.fecha_hora);
     const dias = diasEntre(fechaOperativaLocal(r.fecha, r.hora), deFechaBd(x.fecha_pago));
     const capital = aDecBd(x.monto_lista);
-    const ted = aDecBd(yo.ted);
-    const interes = interesCompra(capital, ted, dias);
+    const tasa = tasaCliente(yo);
+    const interes = interesCompra(capital, tasa, dias);
     return {
       ticket: x.ticket,
       capital: aSoles(capital),
-      ted: aTasa(ted),
+      tep: aTasa(tasa.tep, 10),
+      diasTep: tasa.dias,
       dias,
-      factor: tasaDeDias(ted, dias).toFixed(10),
+      factor: tasaDeDias(tasa, dias).toFixed(10),
       interes: aSoles(red(interes)),
       total: aSoles(capital.plus(interes)),
     };

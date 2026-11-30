@@ -37,7 +37,7 @@ const LISTADO: ListadoDetalle = {
   diasMora: null,
   moneda: 'PEN',
   cliente: 'Luis Quispe',
-  tasa: '0.001032653810255',
+  tasa: { tep: '0.4500000000', dias: 360 },
   items: [
     {
       orden: 1,
@@ -302,7 +302,8 @@ describe('ayuda y fórmulas', () => {
     for (const cifra of [
       '51.1068657',
       '3.5000000',
-      '0.0011473720',
+      '2.7995334',
+      '0.0367846',
       '228.72',
       '228.42',
       '93.26',

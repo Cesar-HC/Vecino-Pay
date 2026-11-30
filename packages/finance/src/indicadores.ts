@@ -2,7 +2,7 @@ import { asignarCiclo } from './ciclo';
 import { planDeCuotas } from './cuotas';
 import { aDec, Dec, Entrada, red } from './decimal';
 import { ErrorFinanciero } from './errores';
-import { tasaEfectivaDiaria, tea } from './tasas';
+import { factorDeDias, Tasa, tasaDeUnDia, tea } from './tasas';
 import { validarNumeroCuotas, validarPrecios } from './validaciones';
 
 export interface Flujo {
@@ -52,14 +52,13 @@ export function indicadoresVenta(a: {
   cok: Entrada;
 }) {
   const tir = tirDiaria(a.pContado, a.flujos);
-  const tedCok = tasaEfectivaDiaria({ tipo: 'EFECTIVA', valor: a.cok, plazo: 360 });
-  const base = tedCok.plus(1);
-  const sinRedondear = a.flujos.map((f) => aDec(f.monto).div(base.pow(f.t)));
+  // El COK es una TEA: cada cuota se descuenta con (1 + COK)^(t_k/360).
+  const cok: Tasa = { tep: a.cok, dias: 360 };
+  const sinRedondear = a.flujos.map((f) => aDec(f.monto).div(factorDeDias(cok, f.t)));
   const suma = sinRedondear.reduce((s, x) => s.plus(x), new Dec(0));
   return {
     tirDiaria: tir,
-    tcea: tea(tir),
-    tedCok,
+    tcea: tea(tasaDeUnDia(tir)),
     valoresActuales: sinRedondear.map((x) => red(x)),
     sumaVa: red(suma),
     van: red(suma.minus(aDec(a.pContado))),
@@ -70,7 +69,7 @@ export function indicadoresVenta(a: {
 export function simularVentaEnCuotas(a: {
   p: Entrada;
   pContado: Entrada;
-  ted: Entrada;
+  tasa: Tasa;
   n: number;
   maxMeses: number;
   cok: Entrada;
@@ -83,7 +82,7 @@ export function simularVentaEnCuotas(a: {
   const ciclo = asignarCiclo(a);
   const plan = planDeCuotas({
     p: a.p,
-    ted: a.ted,
+    tasa: a.tasa,
     n: a.n,
     fechaOperativa: a.fechaOperativa,
     fechaPago: ciclo.fechaPago,

@@ -16,29 +16,29 @@ export const TEMAS: Tema[] = [
     id: 'tasas',
     titulo: 'Conversión de tasas',
     explicacion:
-      'La tasa que pactas con el cliente se convierte a una tasa efectiva diaria (TED), porque el sistema cuenta días exactos.',
+      'Toda tasa se lleva a una tasa efectiva del período (TEP) y se aplica con los días exactos: S = C × (1 + TEP)^(días a trasladar / días de la TEP). Si la tasa es nominal, se usa la tasa del período de capitalización, i\' = TN/m.',
     formulas: [
-      'Efectiva: TED = (1 + TE)^(1/p) − 1',
-      'Nominal: TED = (1 + TN/m)^(1/c) − 1, con m = p/c',
-      'TEM = (1 + TED)^30 − 1',
-      'TEA = (1 + TED)^360 − 1',
+      'Nominal a efectiva: TEP = (1 + TN/m)^n − 1, con m = p/c y n = días/c',
+      'Efectiva a efectiva: TEP₂ = (1 + TEP₁)^(n₂/n₁) − 1',
+      'TEM = (1 + TEP)^(30/p) − 1',
+      'TEA = (1 + TEP)^(360/p) − 1',
     ],
     leyenda: [
-      ['TE', 'tasa efectiva pactada'],
+      ['TEP', 'tasa efectiva del período pactado'],
       ['TN', 'tasa nominal pactada'],
-      ['p', 'plazo de la tasa, en días'],
-      ['c', 'días de capitalización'],
-      ['m', 'veces que capitaliza dentro del plazo'],
-      ['TED, TEM, TEA', 'tasa efectiva diaria, mensual y anual'],
+      ['p', 'días del plazo de la tasa'],
+      ['c', 'días de capitalización; si no se indica, diaria'],
+      ['m', 'capitalizaciones dentro del plazo de la tasa nominal'],
+      ['n', 'capitalizaciones dentro del tiempo que se calcula'],
+      ['TEM, TEA', 'tasa efectiva mensual y anual'],
     ],
     caso: {
       titulo: 'TNA 42 % con capitalización mensual',
       pasos: [
         'p = 360 y c = 30, así que m = 360 / 30 = 12.',
-        'Tasa del período: 0.42 / 12 = 0.035.',
-        'TED = (1.035)^(1/30) − 1 = 0.0011473720.',
-        'TEM = (1 + TED)^30 − 1 = 3.5000000 %.',
-        'TEA = (1 + TED)^360 − 1 = 51.1068657 %.',
+        "Tasa del período de capitalización: i' = 0.42 / 12 = 3.5 %.",
+        'TEM: n = 30/30 = 1, (1 + 0.42/12)^1 − 1 = 3.5000000 %.',
+        'TEA: n = 360/30 = 12, (1 + 0.42/12)^12 − 1 = 51.1068657 %.',
       ],
     },
   },
@@ -67,20 +67,21 @@ export const TEMAS: Tema[] = [
     titulo: 'Interés a fin de mes',
     explicacion:
       'Cada compra paga interés por sus días exactos, desde su fecha operativa hasta la fecha de pago. Se redondea compra por compra.',
-    formulas: ['I = Red(P × [(1 + TED)^d − 1])'],
+    formulas: ['I = Red(P × [(1 + TEP)^(d/p) − 1])'],
     leyenda: [
       ['I', 'interés de la compra'],
       ['P', 'capital de la compra, a precio de lista'],
-      ['TED', 'tasa efectiva diaria del cliente'],
+      ['TEP', 'tasa efectiva pactada con el cliente'],
+      ['p', 'días de esa tasa; 360 si es una TEA'],
       ['d', 'días exactos desde la fecha operativa hasta la fecha de pago'],
       ['Red', 'redondeo al céntimo'],
     ],
     caso: {
       titulo: 'Compra T-000231 de Luis',
       pasos: [
-        'P = 44.20; TED = 0.0010326538.',
+        'P = 44.20; TEA = 45 %, así que p = 360.',
         'Del 22/08 al 26/09 hay d = 35 días.',
-        'Factor: (1 + TED)^35 − 1 = 0.0367846.',
+        'Factor: (1.45)^(35/360) − 1 = 0.0367846.',
         'I = Red(44.20 × 0.0367846) = 1.63; total de la compra, 45.83.',
         'El listado de Luis suma 223.62 de capital, 4.80 de interés y 228.42 en total.',
       ],
@@ -91,17 +92,18 @@ export const TEMAS: Tema[] = [
     titulo: 'Mora y prelación',
     explicacion:
       'Si el pago llega después de la fecha de pago, se cobra interés moratorio sobre el total. Solo se acepta el total exacto a la fecha, y se imputa en orden: mora, interés y capital.',
-    formulas: ['Mora = Red(T × [(1 + TEDm)^dm − 1])', 'Total a la fecha = T + Mora'],
+    formulas: ['Mora = Red(T × [(1 + TEPm)^(dm/pm) − 1])', 'Total a la fecha = T + Mora'],
     leyenda: [
       ['T', 'total del listado que debió pagarse'],
-      ['TEDm', 'tasa moratoria efectiva diaria'],
+      ['TEPm', 'tasa moratoria efectiva pactada'],
+      ['pm', 'días de la tasa moratoria; 360 si es una TEA'],
       ['dm', 'días de atraso desde la fecha de pago'],
     ],
     caso: {
       titulo: 'Luis paga el 01/10 un listado que vencía el 26/09',
       pasos: [
-        'T = 228.42; TEDm = 0.0002647855; dm = 5 días.',
-        'Factor: (1 + TEDm)^5 − 1 = 0.0013246.',
+        'T = 228.42; TEAm = 10 %; dm = 5 días.',
+        'Factor: (1.10)^(5/360) − 1 = 0.0013246.',
         'Mora = Red(228.42 × 0.0013246) = 0.30.',
         'Total a la fecha: 228.42 + 0.30 = 228.72. Un pago de 200.00 se rechaza.',
         'Imputación: 0.30 a mora, 4.80 a interés y 223.62 a capital.',
@@ -114,9 +116,9 @@ export const TEMAS: Tema[] = [
     explicacion:
       'En cuotas, el cliente no paga nada hasta la fecha de pago del ciclo. El interés de esos días se suma a la deuda, y luego se aplica el método francés con días exactos. La última cuota es el saldo más su interés.',
     formulas: [
-      "P' = Red(P × (1 + TED)^g)",
-      "R = Red(P' / Σ (1 + TED)^(−Tk))",
-      'Interés k = Red(saldo × [(1 + TED)^días − 1])',
+      "P' = Red(P × (1 + TEP)^(g/p))",
+      "R = Red(P' / Σ (1 + TEP)^(−Tk/p))",
+      'Interés k = Red(saldo × [(1 + TEP)^(días/p) − 1])',
       'Amortización k = R − Interés k; saldo final = saldo − Amortización k',
     ],
     leyenda: [
@@ -126,14 +128,16 @@ export const TEMAS: Tema[] = [
       ['R', 'cuota fija'],
       ['Tk', 'días desde la fecha de pago hasta la cuota k'],
       ['días', 'días reales del período de cada cuota'],
+      ['TEP, p', "la tasa del cliente y sus días; con TNA 42 % c.m. es i' = 3.5 % cada 30 días"],
     ],
     caso: {
       titulo: 'María compra S/ 257.80 el 15/09 en 3 cuotas',
       pasos: [
+        "TNA 42 % c.m.: i' = 0.42/12 = 3.5 % por cada 30 días.",
         'Del 15/09 al 26/09 hay g = 11 días.',
-        "P' = Red(257.80 × (1 + 0.0011473720)^11) = 261.07; la gracia cuesta 3.27.",
-        'Tk = 30, 61 y 91 días; la suma de factores es 2.7995334.',
-        'R = Red(261.07 / 2.7995334) = 93.25.',
+        "P' = Red(257.80 × (1.035)^(11/30)) = 261.07; la gracia cuesta 3.27.",
+        'Tk = 30, 61 y 91 días; Σ (1.035)^(−Tk/30) = 2.7995334.',
+        'R = Red(261.07 / 2.7995334) = 93.25. Si todos los meses tuvieran 30 días, sería el FRC: 261.07 × 0.035 × 1.035³ / (1.035³ − 1) = 93.18.',
         'Cuota 1: interés 9.14, amortización 84.11, saldo 176.96.',
         'Cuota 3: saldo 90.11 más interés 3.15 = 93.26, y el saldo queda en 0.00.',
       ],
@@ -147,8 +151,7 @@ export const TEMAS: Tema[] = [
     formulas: [
       'Pc = Σ Cuota k / (1 + TIR)^tk',
       'TCEA = (1 + TIR)^360 − 1',
-      'TEDcok = (1 + COK)^(1/360) − 1',
-      'VAN = Σ Cuota k / (1 + TEDcok)^tk − contado',
+      'VAN = Σ Cuota k / (1 + COK)^(tk/360) − contado',
     ],
     leyenda: [
       ['Pc', 'precio contado de la compra, que es lo que el cliente recibe en realidad'],
@@ -156,7 +159,6 @@ export const TEMAS: Tema[] = [
       ['tk', 'días desde la compra hasta la cuota k'],
       ['TIR', 'tasa interna de retorno diaria'],
       ['COK', 'costo de oportunidad del capital de la tienda, anual'],
-      ['TEDcok', 'el COK expresado por día'],
       ['contado', 'lo que la tienda recibiría si cobrara al contado'],
     ],
     caso: {
@@ -165,7 +167,7 @@ export const TEMAS: Tema[] = [
         'Cuotas 93.25, 93.25 y 93.26 en tk = 41, 72 y 102 días.',
         'La TIR que iguala las cuotas con el contado de 249.80 es 0.0015927361.',
         'TCEA = (1 + TIR)^360 − 1 = 77.35 %, frente a una TEA pactada de 51.11 %: la diferencia es el sobreprecio de 8.00.',
-        'Con COK de 20 %, TEDcok = 0.0005065770.',
+        'Con COK de 20 %: 93.25 / (1.20)^(41/360) = 91.33.',
         'Valores actuales: 91.33, 89.91 y 88.56; su suma sin redondear da 269.81.',
         'VAN = 269.81 − 249.80 = 20.01.',
       ],
@@ -177,14 +179,14 @@ export const TEMAS: Tema[] = [
     explicacion:
       'Si necesitas liquidez antes de la fecha de pago, la tasa descontada te dice cuánto vale hoy el total que cobrarás después. Es una valoración para la tienda: el cliente sigue debiendo el total, porque solo se acepta el pago completo.',
     formulas: [
-      'TE = (1 + TEA)^(td/360) − 1',
+      'TE = (1 + TEP)^(td/p) − 1',
       'd = TE / (1 + TE)',
       'Descuento = Red(VN × d)',
       'Valor neto = VN − Descuento',
     ],
     leyenda: [
       ['VN', 'valor nominal: el total del listado'],
-      ['TEA', 'tasa efectiva anual del cliente'],
+      ['TEP, p', 'tasa efectiva del cliente y sus días (TEA y 360)'],
       ['td', 'días que faltan hasta la fecha de pago'],
       ['TE', 'tasa efectiva de esos días'],
       ['d', 'tasa descontada'],
@@ -206,7 +208,7 @@ export const TEMAS: Tema[] = [
     explicacion: 'Los términos que verás en las pantallas.',
     formulas: [],
     leyenda: [
-      ['TED', 'tasa efectiva diaria: lo que crece la deuda en un día'],
+      ['TEP', 'tasa efectiva del período: lo que crece la deuda en el plazo de la tasa'],
       [
         'COK',
         'costo de oportunidad del capital: lo que la tienda ganaría con su dinero en otro uso',

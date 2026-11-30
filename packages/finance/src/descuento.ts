@@ -1,4 +1,5 @@
 import { aDec, Dec, Entrada, red } from './decimal';
+import { Tasa, tasaDeDias } from './tasas';
 import { validarDias } from './validaciones';
 
 function factorEfectivo(tea: Entrada, td: number): Dec {
@@ -6,9 +7,10 @@ function factorEfectivo(tea: Entrada, td: number): Dec {
   return aDec(tea).plus(1).pow(new Dec(td).div(360));
 }
 
-/** 6.3l: TE = (1+TEA)^(td/360) − 1; d = TE/(1+TE); Descuento = Red(VN·d); Neto = VN − Descuento. */
-export function valorHoy(a: { vn: Entrada; tea: Entrada; td: number }) {
-  const te = factorEfectivo(a.tea, a.td).minus(1);
+/** 6.3l: TE_td = (1 + TEP)^(td/p) − 1; d = TE/(1+TE); Descuento = Red(VN·d); Neto = VN − Descuento. */
+export function valorHoy(a: { vn: Entrada; tasa: Tasa; td: number }) {
+  validarDias(a.td, 'Los días de descuento');
+  const te = tasaDeDias(a.tasa, a.td);
   const d = te.div(te.plus(1));
   const vn = aDec(a.vn);
   const descuento = red(vn.times(d));

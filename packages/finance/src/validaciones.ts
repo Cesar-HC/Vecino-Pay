@@ -13,10 +13,13 @@ export interface TasaPactada {
   capitalizacion?: number | null;
 }
 
-/** Una tasa diaria guardada o calculada siempre es mayor que cero (Tabla 26). */
-export function validarTasaDiaria(ted: Entrada): void {
-  if (!aDec(ted).gt(0)) {
+/** Una tasa efectiva de período siempre es mayor que cero y su período tiene al menos un día. */
+export function validarTasaEfectiva(t: { tep: Entrada; dias: number }): void {
+  if (!aDec(t.tep).gt(0)) {
     throw new ErrorFinanciero('TASA_VALOR', 'La tasa debe ser mayor que cero.');
+  }
+  if (!Number.isInteger(t.dias) || t.dias < 1) {
+    throw new ErrorFinanciero('TASA_PLAZO', 'El período de la tasa debe ser de 1 día o más.');
   }
 }
 

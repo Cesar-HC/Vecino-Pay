@@ -10,6 +10,7 @@ import {
   sumarMeses,
   ZONA_HORARIA,
 } from '@vecinopay/finance';
+import { tasaCliente } from '../clientes/tasas-cliente';
 import { BdService } from '../bd/bd.service';
 import { aDecBd, aFechaBd, deFechaBd, dePartesBd } from '../bd/conversiones';
 import { ErrorNegocio } from '../comun/error-negocio';
@@ -153,7 +154,7 @@ export class CorteService implements OnApplicationBootstrap {
 
       const listado = listadoDePago({
         fechaPago,
-        ted: aDecBd(cliente.ted),
+        tasa: tasaCliente(cliente),
         compras: compras.map((c) => {
           const p = dePartesBd(c.fecha_hora);
           return { ref: String(c.id), fechaOperativa: fechaOperativaLocal(p.fecha, p.hora), capital: aDecBd(c.monto_lista) };

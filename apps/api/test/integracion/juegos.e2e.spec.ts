@@ -223,13 +223,14 @@ describe('Juego 2 (T18 a T20, T22)', () => {
   let compraId: string;
   const cuerpo = () => compra(maria, [['P012', '1'], ['P013', '1']], { modalidad: 'CUOTAS', numCuotas: 3 });
 
-  it('calcula la TED igual a la semilla, la TEM y la TEA', async () => {
+  it('guarda la tasa de un día igual a la semilla y calcula TEM y TEA con i\' = TN/m', async () => {
     p.reloj.fijar('2026-09-15T10:00:00');
     const c = (await p.post('/clientes', dueno, MARIA(dniUnico())).expect(201)).body;
     maria = c.id;
     expect(c.ted).toBe('0.001147371952051');
     const t = (await p.post('/clientes/calcular-tasas', dueno, { tasa: MARIA('').tasa }).expect(200)).body;
-    expect(t.tem.startsWith('0.03499999')).toBe(true);
+    expect(t.tem).toBe('0.035000000000000');
+    expect(t).toMatchObject({ tep: '0.0350000000', diasTep: 30 });
     expect(t.tea.startsWith('0.511068')).toBe(true);
   });
 

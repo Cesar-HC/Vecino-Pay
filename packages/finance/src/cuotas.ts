@@ -1,29 +1,28 @@
 import { diasEntre, sumarMeses } from './calendario';
 import { aDec, Dec, Entrada, red } from './decimal';
 import { ErrorFinanciero } from './errores';
-import { tasaDeDias } from './tasas';
+import { factorDeDias, Tasa, tasaDeDias } from './tasas';
 import {
   validarDias,
   validarEntero,
   validarMontoPositivo,
-  validarTasaDiaria,
 } from './validaciones';
 
-/** 6.3j: P' = Red(P·(1+TED)^g). */
-export function capitalCapitalizado(p: Entrada, ted: Entrada, g: number): Dec {
+/** 6.3j: P' = Red(P·(1 + TEP)^(g/p)), anualidad diferida con g días de gracia total. */
+export function capitalCapitalizado(p: Entrada, tasa: Tasa, g: number): Dec {
   validarDias(g, 'Los días de gracia');
-  validarTasaDiaria(ted);
-  return red(aDec(p).times(aDec(ted).plus(1).pow(g)));
+  return red(aDec(p).times(factorDeDias(tasa, g)));
 }
 
-/** 6.3j: R = Red(P' / Σ (1+TED)^(−T_k)). */
-export function cuotaFrancesa(capital: Entrada, ted: Entrada, dias: number[]) {
+/**
+ * 6.3j: R = Red(P' / Σ (1 + TEP)^(−T_k/p)). Es el FRC del curso generalizado a días reales: si cada período
+ * tuviera los mismos días que la TEP, la suma sería [1 − (1+i)^−n]/i y R = P'·i(1+i)^n/[(1+i)^n − 1].
+ */
+export function cuotaFrancesa(capital: Entrada, tasa: Tasa, dias: number[]) {
   if (dias.length === 0) {
     throw new ErrorFinanciero('CUOTAS_RANGO', 'El número de cuotas debe ser como mínimo 1.');
   }
-  validarTasaDiaria(ted);
-  const base = aDec(ted).plus(1);
-  const sumaFactores = dias.reduce((s, T) => s.plus(new Dec(1).div(base.pow(T))), new Dec(0));
+  const sumaFactores = dias.reduce((s, T) => s.plus(new Dec(1).div(factorDeDias(tasa, T))), new Dec(0));
   return { cuota: red(aDec(capital).div(sumaFactores)), sumaFactores };
 }
 
@@ -48,7 +47,7 @@ export interface FilaCronograma {
  */
 export function planDeCuotas(a: {
   p: Entrada;
-  ted: Entrada;
+  tasa: Tasa;
   n: number;
   fechaOperativa: string;
   fechaPago: string;
@@ -66,17 +65,17 @@ export function planDeCuotas(a: {
     );
   }
   const p = aDec(a.p);
-  const capital = capitalCapitalizado(p, a.ted, g);
+  const capital = capitalCapitalizado(p, a.tasa, g);
   const vencimientos = Array.from({ length: a.n }, (_, i) => sumarMeses(a.fechaPago, i + 1));
   const dias = vencimientos.map((f) => diasEntre(a.fechaPago, f));
-  const { cuota: cuotaFija, sumaFactores } = cuotaFrancesa(capital, a.ted, dias);
+  const { cuota: cuotaFija, sumaFactores } = cuotaFrancesa(capital, a.tasa, dias);
 
   const filas: FilaCronograma[] = [];
   let saldo = capital;
   let anterior = 0;
   for (let i = 0; i < a.n; i++) {
     const diasPeriodo = dias[i] - anterior;
-    const interes = red(saldo.times(tasaDeDias(a.ted, diasPeriodo)));
+    const interes = red(saldo.times(tasaDeDias(a.tasa, diasPeriodo)));
     const ultima = i === a.n - 1;
     const amortizacion = ultima ? saldo : cuotaFija.minus(interes);
     const cuota = ultima ? saldo.plus(interes) : cuotaFija;

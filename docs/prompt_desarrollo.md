@@ -37,10 +37,11 @@ La app debe reproducir exactamente lo que dice el informe.
 
 **Tasas:**
 - Cada cliente tiene una tasa compensatoria y una moratoria. Cada una se define con tipo (EFECTIVA o NOMINAL), valor, plazo p en días (1, 15, 30, 60, 90, 120, 180, 360) y capitalización c en días (solo si es nominal, con c ≤ p, y diaria por defecto).
-- Toda tasa se convierte a **tasa efectiva diaria (TED)** con **base anual de 360 días**:
-  - Efectiva: `TED = (1+TEP)^(1/p) − 1`
-  - Nominal: `TED = (1 + TN/m)^(1/c) − 1`, con `m = p/c`
-- La TEM `(1+TED)^30 − 1` y la TEA `(1+TED)^360 − 1` solo se muestran como referencia.
+- Toda tasa se expresa como **tasa efectiva del período (TEP) y sus días**, con **base anual de 360 días**, como en el curso (cambio del 30/11/2026, ver docs/decisiones.md):
+  - Efectiva: la TEP pactada de `p` días.
+  - Nominal: `i' = TN/m` cada `c` días, con `m = p/c`; equivale a `TEP = (1 + TN/m)^n − 1` con `n = días/c`.
+  - Todo factor es `(1 + TEP)^(días a trasladar / días de la TEP)`.
+- La TEM `(1+TEP)^(30/p) − 1` y la TEA `(1+TEP)^(360/p) − 1` solo se muestran como referencia.
 - Las tasas se calculan con al menos 7 decimales.
 
 **Calendario exacto:**
@@ -59,7 +60,7 @@ La app debe reproducir exactamente lo que dice el informe.
 - Un proceso automático diario a las 17:00 de Lima cierra el ciclo y genera el **listado de pago**.
 
 **Compra a fin de mes:**
-- Interés de cada compra: `I = Red(P·[(1+TED)^d − 1])`, donde d son los días exactos desde la fecha operativa hasta la fecha de pago.
+- Interés de cada compra: `I = Red(P·[(1+TEP)^(d/p) − 1])`, donde d son los días exactos desde la fecha operativa hasta la fecha de pago.
 - El listado ordena las compras por fecha operativa. Su total es la suma de capital e interés de las compras más las cuotas que vencen ese día.
 
 **Límite de crédito:**
@@ -68,20 +69,20 @@ La app debe reproducir exactamente lo que dice el informe.
 
 **Pago:**
 - Solo se acepta el pago **completo**. No hay pagos parciales.
-- Si se paga después de la fecha de pago (usando su fecha operativa), se agrega un ítem aparte de mora: `Im = Red(T·[(1+TEDm)^dm − 1])`.
+- Si se paga después de la fecha de pago (usando su fecha operativa), se agrega un ítem aparte de mora: `Im = Red(T·[(1+TEPm)^(dm/pm) − 1])`.
 - Prelación del pago: primero mora, luego interés compensatorio, al final capital.
 
 **Compra en cuotas (método francés vencido con cuota constante y gracia total):**
-- `g` son los días exactos desde la compra hasta la fecha de pago del ciclo. `P' = Red(P·(1+TED)^g)`.
+- `g` son los días exactos desde la compra hasta la fecha de pago del ciclo. `P' = Red(P·(1+TEP)^(g/p))`.
 - La cuota k vence en la fecha de pago del ciclo más k meses, el mismo día del mes. `T_k` son los días exactos desde la fecha de pago del ciclo hasta la cuota k.
-- Cuota: `R = Red(P' / Σ (1+TED)^(−T_k))`.
-- Interés de cada fila: `I_k = Red(S_{k−1}·[(1+TED)^(T_k − T_{k−1}) − 1])`. Amortización: `A_k = R − I_k`.
+- Cuota: `R = Red(P' / Σ (1+TEP)^(−T_k/p))`.
+- Interés de cada fila: `I_k = Red(S_{k−1}·[(1+TEP)^((T_k − T_{k−1})/p) − 1])`. Amortización: `A_k = R − I_k`.
 - La **última cuota es saldo más interés**, para que el saldo termine en 0.
 - El número de cuotas va de 1 al máximo de meses del cliente.
 
 **TCEA y VAN:**
 - TCEA: con `t_k = g + T_k`, hallar la TIR diaria por **bisección** en el intervalo [0, 0.01] con tolerancia 0.000001, tal que `Σ C_k/(1+TIR)^t_k = P` (P a precio de lista). Luego `TCEA = (1+TIR)^360 − 1`.
-- VAN para la tienda: `VAN = −P_contado + Σ C_k/(1+TED_cok)^t_k`, con `TED_cok = (1+COK)^(1/360) − 1`. El COK es la TEA de cada tienda.
+- VAN para la tienda: `VAN = −P_contado + Σ C_k/(1+COK)^(t_k/360)`. El COK es la TEA de cada tienda.
 
 **Tasa descontada (valor de hoy del listado):**
 - `TE = (1+TEA)^(td/360) − 1`

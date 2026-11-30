@@ -1,4 +1,4 @@
-import { aDec, Dec, deudaALaFecha } from '@vecinopay/finance';
+import { aDec, Dec, deudaALaFecha, Tasa } from '@vecinopay/finance';
 
 export interface CompraParaSu {
   modalidad: string;
@@ -34,7 +34,7 @@ export interface DatosDeuda {
   comprasSinListar: Dec[];
   /** Capital de las cuotas aún sin listar. Antes de la cuota 1 suman P'. */
   cuotasSinListar: Dec[];
-  tedMora: Dec;
+  tasaMora: Tasa;
   /** Fecha operativa h. */
   hoy: string;
 }
@@ -49,7 +49,7 @@ export function calcularDeuda(d: DatosDeuda): Dec {
   return d.listados.reduce<Dec>(
     (s, l) =>
       l.fechaPago < d.hoy
-        ? deudaALaFecha({ total: l.total, tedMora: d.tedMora, fechaPago: l.fechaPago, hoy: d.hoy, saldoPendiente: s })
+        ? deudaALaFecha({ total: l.total, tasaMora: d.tasaMora, fechaPago: l.fechaPago, hoy: d.hoy, saldoPendiente: s })
         : s.plus(l.totalCapital),
     sinListar,
   );

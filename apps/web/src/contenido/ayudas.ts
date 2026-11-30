@@ -14,7 +14,7 @@ export const T12 = {
     'Fin de mes: un solo pago con interés por los días desde la compra. En cuotas: método francés con gracia total.',
   numeroCuotas: 'De 1 al máximo de meses pactado con el cliente.',
   interesEstimado:
-    'Capital por [(1 + TED) elevado a los días, menos 1], con los días exactos hasta la fecha de pago.',
+    'Capital por [(1 + TEP) elevado a días/p, menos 1]: días exactos hasta la fecha de pago y p, los días de la tasa.',
   tceaVan:
     'TCEA: costo anual real para el cliente, calculado sobre el precio contado. VAN: lo que gana la tienda frente a cobrar al contado, con su COK.',
 };

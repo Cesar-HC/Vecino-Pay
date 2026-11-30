@@ -1,11 +1,11 @@
 import { diasEntre, validarFecha } from './calendario';
 import { aDec, Dec, Entrada, red } from './decimal';
 import { ErrorFinanciero } from './errores';
-import { tasaDeDias } from './tasas';
+import { Tasa, tasaDeDias } from './tasas';
 
-/** 6.3h: I = Red(P·[(1+TED)^d − 1]). */
-export function interesCompra(p: Entrada, ted: Entrada, dias: number): Dec {
-  return red(aDec(p).times(tasaDeDias(ted, dias)));
+/** 6.3h: I = Red(P·[(1 + TEP)^(d/p) − 1]), con d los días hasta la fecha de pago y p los días de la TEP. */
+export function interesCompra(p: Entrada, tasa: Tasa, dias: number): Dec {
+  return red(aDec(p).times(tasaDeDias(tasa, dias)));
 }
 
 export interface ItemListado {
@@ -29,7 +29,7 @@ export function listadoDePago(a: {
   compras: { ref: string; fechaOperativa: string; capital: Entrada }[];
   cuotas?: { ref: string; capital: Entrada; interes: Entrada; dias: number }[];
   fechaPago: string;
-  ted: Entrada;
+  tasa: Tasa;
 }) {
   validarFecha(a.fechaPago);
   const ordenadas = a.compras
@@ -66,7 +66,7 @@ export function listadoDePago(a: {
       );
     }
     const capital = aDec(c.capital);
-    agregar('COMPRA', c.ref, c.fechaOperativa, dias, capital, interesCompra(capital, a.ted, dias));
+    agregar('COMPRA', c.ref, c.fechaOperativa, dias, capital, interesCompra(capital, a.tasa, dias));
   }
   const cuotas = [...(a.cuotas ?? [])].sort((x, y) => (x.ref < y.ref ? -1 : x.ref > y.ref ? 1 : 0));
   for (const q of cuotas) {

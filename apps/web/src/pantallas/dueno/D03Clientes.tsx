@@ -18,7 +18,6 @@ import {
 import {
   formatearMonto,
   formatearTasa,
-  formatearTasaDiaria,
   tasaConEtiqueta,
 } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
@@ -231,7 +230,7 @@ function FranjaTasas({ tasa }: { tasa: TasaEntrada | null }) {
   if (!data) return null;
   return (
     <dl className="grid gap-2 rounded-lg bg-vecino/5 p-3 text-sm sm:grid-cols-3">
-      <Dato etiqueta="TED">{formatearTasaDiaria(data.ted)}</Dato>
+      <Dato etiqueta={`Tasa del período (${data.diasTep} d)`}>{formatearTasa(data.tep)}</Dato>
       <Dato etiqueta="TEM">{formatearTasa(data.tem)}</Dato>
       <Dato etiqueta="TEA">{formatearTasa(data.tea)}</Dato>
     </dl>
@@ -305,7 +304,7 @@ function Formulario({
           dirtyFields.plazoMora ||
           dirtyFields.capitalizacionMora
         ) {
-          // Plazo y capitalización no se guardan: nunca se asumen, porque definen la TED de la mora.
+          // Plazo y capitalización no se guardan: nunca se asumen, porque definen la tasa equivalente de la mora.
           if (!d.plazoMora) {
             setError('plazoMora', {
               message: 'Indica el plazo de la tasa moratoria que estás cambiando.',

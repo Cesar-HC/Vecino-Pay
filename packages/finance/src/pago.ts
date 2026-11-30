@@ -1,8 +1,8 @@
 import { diasEntre } from './calendario';
 import { aDec, Dec, Entrada, red, soles } from './decimal';
 import { ErrorFinanciero } from './errores';
-import { tasaDeDias } from './tasas';
-import { validarTasaDiaria } from './validaciones';
+import { Tasa, tasaDeDias } from './tasas';
+import { validarTasaEfectiva } from './validaciones';
 
 export type Moneda = 'PEN' | 'USD';
 
@@ -10,17 +10,17 @@ export function simboloMoneda(moneda: Moneda = 'PEN'): string {
   return moneda === 'USD' ? 'US$' : 'S/';
 }
 
-/** 6.3i: Im = Red(T·[(1+TEDm)^dm − 1]) si el pago es tardío; Tr = T + Im. */
+/** 6.3i: Im = Red(T·[(1 + TEPm)^(dm/pm) − 1]) si el pago es tardío; Tr = T + Im. */
 export function liquidarAFecha(a: {
   total: Entrada;
-  tedMora: Entrada;
+  tasaMora: Tasa;
   fechaPago: string;
   fechaOperativaPago: string;
 }) {
-  validarTasaDiaria(a.tedMora);
+  validarTasaEfectiva(a.tasaMora);
   const total = aDec(a.total);
   const diasMora = Math.max(diasEntre(a.fechaPago, a.fechaOperativaPago), 0);
-  const mora = diasMora > 0 ? red(total.times(tasaDeDias(a.tedMora, diasMora))) : new Dec(0);
+  const mora = diasMora > 0 ? red(total.times(tasaDeDias(a.tasaMora, diasMora))) : new Dec(0);
   return { diasMora, mora, totalALaFecha: total.plus(mora) };
 }
 
@@ -32,7 +32,7 @@ export function registrarPago(a: {
   total: Entrada;
   interes: Entrada;
   capital: Entrada;
-  tedMora: Entrada;
+  tasaMora: Tasa;
   fechaPago: string;
   fechaOperativaPago: string;
   montoPagado: Entrada;

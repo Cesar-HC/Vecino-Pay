@@ -148,6 +148,8 @@ export interface Cliente {
   valorTasaMora: Tasa;
   ted: Tasa;
   tedMora: Tasa;
+  /** TEA equivalente de la mora: (1 + TEPm)^(360/pm) − 1. */
+  teaMora: Tasa;
   activado: boolean;
   estado: EstadoRegistro;
   su: Monto;
@@ -165,7 +167,10 @@ export interface TasaEntrada {
 }
 
 export interface TasasCalculadas {
-  ted: Tasa;
+  /** Tasa efectiva del período: la TEP pactada o i' = TN/m. */
+  tep: Tasa;
+  /** Días del período de esa tasa: p si es efectiva, c si es nominal. */
+  diasTep: number;
   tem: Tasa;
   tea: Tasa;
 }
@@ -335,7 +340,8 @@ export interface ItemListado {
 export interface ListadoDetalle extends ListadoResumen {
   moneda: Moneda;
   cliente: string;
-  tasa: Tasa;
+  /** Tasa compensatoria del cliente como TEP y sus días. */
+  tasa: { tep: Tasa; dias: number };
   items: ItemListado[];
   comprasPosteriores: {
     ticket: string;
@@ -477,7 +483,8 @@ export interface MiPerfil {
 export interface MiEjemplo {
   ticket: string;
   capital: Monto;
-  ted: string;
+  tep: string;
+  diasTep: number;
   dias: number;
   factor: string;
   interes: Monto;

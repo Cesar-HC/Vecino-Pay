@@ -370,7 +370,7 @@ export default function D04NuevaCompra() {
                       </Dato>
                       <Dato
                         etiqueta="Capital con gracia (P')"
-                        ayuda="El monto con el interés de los días de gracia: P × (1 + TED)^g. Ejemplo: S/ 261.07."
+                        ayuda="El monto con el interés de los días de gracia: P × (1 + TEP)^(g/p). Ejemplo: S/ 261.07."
                       >
                         {m(s.cuotas.capitalCapitalizado)}
                       </Dato>
@@ -434,9 +434,9 @@ export default function D04NuevaCompra() {
                         VAN: con el COK de la tienda ({formatearTasa(s.cuotas.cokTea, 2)} TEA)
                       </p>
                       <p>
-                        VAN = Σ Cuota<sub>k</sub> / (1 + TED<sub>COK</sub>)
+                        VAN = Σ Cuota<sub>k</sub> / (1 + COK)
                         <sup>
-                          t<sub>k</sub>
+                          t<sub>k</sub>/360
                         </sup>{' '}
                         − contado = {m(s.cuotas.sumaValorActual)} − {m(s.montoContado)} ={' '}
                         {m(s.cuotas.van)}

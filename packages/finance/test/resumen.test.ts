@@ -1,5 +1,5 @@
 import { capitalPorCobrar, creditoDisponible, deudaALaFecha, usoLimite } from '../src';
-import { f2, VARIANTES_TED } from './apoyo';
+import { f2, VARIANTES_TASA } from './apoyo';
 
 describe('6.3m y C03: indicadores al 22/09/2026', () => {
   it('capital por cobrar 223.62 + 21.30 + 257.80 = 502.72', () => {
@@ -14,11 +14,11 @@ describe('6.3m y C03: indicadores al 22/09/2026', () => {
   });
 });
 
-describe.each(VARIANTES_TED)('6.3m: deuda a la fecha, con %s', (_n, t) => {
+describe.each(VARIANTES_TASA)('6.3m: deuda a la fecha, con %s', (_n, t) => {
   it('con 5 días de atraso: 228.42 + 0.30 + saldo', () => {
     const d = deudaALaFecha({
       total: '228.42',
-      tedMora: t.tedmLuis,
+      tasaMora: t.moraLuis,
       fechaPago: '2026-09-26',
       hoy: '2026-10-01',
       saldoPendiente: '21.30',
@@ -28,7 +28,7 @@ describe.each(VARIANTES_TED)('6.3m: deuda a la fecha, con %s', (_n, t) => {
   it('antes de la fecha de pago no hay mora', () => {
     const d = deudaALaFecha({
       total: '228.42',
-      tedMora: t.tedmLuis,
+      tasaMora: t.moraLuis,
       fechaPago: '2026-09-26',
       hoy: '2026-09-22',
       saldoPendiente: '0',

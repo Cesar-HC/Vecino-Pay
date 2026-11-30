@@ -480,6 +480,7 @@ describe('D03', () => {
     valorTasaMora: '0.100000000',
     ted: '0.001032653810255',
     tedMora: '0.000264785548963',
+    teaMora: '0.100000000000000',
     activado: true,
     estado: 'ACTIVO',
     su: '244.92',
@@ -492,7 +493,7 @@ describe('D03', () => {
       {
         metodo: 'POST',
         ruta: /calcular-tasas/,
-        cuerpo: { ted: '0.001032653810255', tem: '0.03', tea: '0.45' },
+        cuerpo: { tep: '0.4500000000', diasTep: 360, tem: '0.03', tea: '0.45' },
       },
       { metodo: 'PATCH', ruta: /clientes\/1$/, cuerpo: cliente },
       ...extra,

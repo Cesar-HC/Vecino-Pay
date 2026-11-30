@@ -122,12 +122,13 @@ describe('C07 Mis pagos (imputación mora, interés, capital)', () => {
 });
 
 describe('C09 Ayuda del cliente', () => {
-  it('formatea la TED del ejemplo con 7 decimales en porcentaje y 10 en tanto por uno', async () => {
+  it('muestra la tasa del período del ejemplo con sus días, como en el curso', async () => {
     apiFalsa({
       '/mi/ayuda/ejemplo': {
         ticket: 'T-000231',
         capital: '44.20',
-        ted: '0.001032653810255',
+        tep: '0.4500000000',
+        diasTep: 360,
         dias: 35,
         factor: '0.0368',
         interes: '1.63',
@@ -135,7 +136,7 @@ describe('C09 Ayuda del cliente', () => {
       },
     });
     montar(<C09AyudaCliente />);
-    expect(await screen.findByText(/0\.1032654 % \(0\.0010326538\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/45\.0000000 % cada 360 días/)).toBeInTheDocument();
     expect(screen.getByText('S/ 45.83')).toBeInTheDocument();
   });
 });
