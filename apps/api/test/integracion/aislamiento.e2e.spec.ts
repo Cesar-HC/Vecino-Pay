@@ -359,7 +359,7 @@ describe('cliente con cuotas y compras por listar', () => {
     expect((await p.get('/mi/resumen', token).expect(200)).body.proximoPago).toBeNull();
 
     await p.post('/compras', a.token, { clienteId: c.id, modalidad: 'FIN_MES', items: [{ productoId: a.productos.P001, cantidad: '1' }] }).expect(201);
-    const interes = interesCompra('9.00', '0.001032653810255', 7);
+    const interes = interesCompra('9.00', { tep: '0.45', dias: 360 }, 7);
     const r = (await p.get('/mi/resumen', token).expect(200)).body.proximoPago;
     expect(r).toMatchObject({ capital: '9.00', interes: interes.toFixed(2), total: new Dec('9.00').plus(interes).toFixed(2), mora: '0.00', fecha: '2026-09-19', diasRestantes: 7, proyectado: true });
 

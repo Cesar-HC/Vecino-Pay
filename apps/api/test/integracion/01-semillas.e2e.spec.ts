@@ -39,7 +39,7 @@ describe('estado sembrado', () => {
     expect(pen.usoLimite.map((u: { usoPorcentaje: string }) => u.usoPorcentaje)).toEqual(['49.0', '43.0']);
     expect(pen.cobrosPorFecha[0]).toEqual({ fecha: '2026-09-26', total: '228.42' });
     // 26/10: T-000301 con su interés proyectado (del motor, no del informe) y la cuota 1 de María.
-    const interes = interesCompra('21.30', '0.001032653810255', diasEntre('2026-09-21', '2026-10-26'));
+    const interes = interesCompra('21.30', { tep: '0.45', dias: 360 }, diasEntre('2026-09-21', '2026-10-26'));
     expect(pen.cobrosPorFecha.slice(1)).toEqual([
       { fecha: '2026-10-26', total: new Dec('21.30').plus(interes).plus('93.25').toFixed(2) },
       { fecha: '2026-11-26', total: '93.25' },
@@ -155,7 +155,7 @@ describe('estado sembrado', () => {
     expect(luis.proximoPago).toMatchObject({ mora: '0.06', totalALaFecha: '228.48', diasRestantes: -1 });
     // D01 tras el vencimiento: el próximo cobro ya es el proyectado.
     const d01 = (await p.get('/negocio/resumen', await p.rosa()).expect(200)).body.porMoneda.PEN;
-    const interesProyectado = interesCompra('21.30', '0.001032653810255', diasEntre('2026-09-21', '2026-10-26'));
+    const interesProyectado = interesCompra('21.30', { tep: '0.45', dias: 360 }, diasEntre('2026-09-21', '2026-10-26'));
     expect(d01.cobroProximo).toEqual({ fecha: '2026-10-26', total: new Dec('21.30').plus(interesProyectado).plus('93.25').toFixed(2) });
     p.reloj.fijar('2026-09-22T12:00:00');
     expect(c.explicacion).toMatchObject({ g: 11, interesGracia: '3.27' });
