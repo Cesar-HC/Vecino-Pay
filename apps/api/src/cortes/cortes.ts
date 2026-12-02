@@ -37,7 +37,7 @@ export class CorteService implements OnApplicationBootstrap {
   ) {}
 
   private get automatico() {
-    return !this.reloj.fijo && process.env.NODE_ENV !== 'test';
+    return process.env.NODE_ENV !== 'test';
   }
 
   /** 17:00:01 y no 17:00:00: la hora de corte es inclusiva por segundo (Fig. 25). */
@@ -261,7 +261,7 @@ export class CorteService implements OnApplicationBootstrap {
 export class CortesController {
   constructor(private readonly s: CorteService) {}
 
-  /** Para la demo y las pruebas: con reloj fijo no hay cron. Solo hoy y después de las 17:00:00. */
+  /** Vuelve a correr el corte de hoy si hiciera falta (el automático corre a las 17:00:01). Solo después de las 17:00:00. */
   @HttpCode(200)
   @Post('ejecutar')
   ejecutar() {

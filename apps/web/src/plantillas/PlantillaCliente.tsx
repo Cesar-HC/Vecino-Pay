@@ -1,6 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useSesion } from '../sesion/Sesion';
-import { FranjaReloj } from './Plantilla';
 
 interface ElementoMenu {
   a: string;
@@ -22,7 +21,6 @@ export function PlantillaCliente() {
 
   return (
     <div className="min-h-screen bg-gray-100 pb-20">
-      <FranjaReloj />
       <header className="sticky top-0 z-30 bg-vecino-oscuro text-white shadow-sm">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
           <div>

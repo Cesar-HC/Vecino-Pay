@@ -6,19 +6,6 @@ import { formatearFecha } from '../lib/formato';
 import { useSesion } from '../sesion/Sesion';
 import { claseEntrada, Franja, mensajeError } from '../ui/base';
 
-/** Solo con reloj fijo: las cifras dependen de la fecha y, en la demo, no es la hora real. */
-export function FranjaReloj() {
-  const { data } = useQuery({ queryKey: ['salud'], queryFn: api.salud, staleTime: 30000 });
-  if (!data?.relojFijo) return null;
-  return (
-    <div data-sin-imprimir className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-950">
-      Demostración: reloj fijo en {formatearFecha(data.fechaLima)} {data.horaLima} (hora de Lima).
-      {data.fechaOperativa !== data.fechaLima &&
-        ` Cuenta como del ${formatearFecha(data.fechaOperativa)}.`}
-    </div>
-  );
-}
-
 /** Solo con 2 tiendas o más (decisión de Adrián). */
 export function SelectorTienda() {
   const { sesion, cambiarTienda } = useSesion();
@@ -110,7 +97,6 @@ export function Plantilla({ tipo }: { tipo: 'admin' | 'dueno' }) {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <FranjaReloj />
         <header
           data-sin-imprimir
           className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm"

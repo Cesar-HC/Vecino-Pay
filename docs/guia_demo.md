@@ -12,7 +12,7 @@ Requisitos: PostgreSQL 17 activo, Node 22 o superior y el `.env` copiado de `.en
    npm run db:recrear -- --confirmar
    npm run demo
    ```
-2. Espera unos segundos (la primera vez compila) y abre http://localhost:8080. Arriba debe decir "reloj fijo en 22/09/2026 12:00:00".
+2. Espera unos segundos (la primera vez compila) y abre http://localhost:8080. La app trabaja con la fecha y hora reales de Lima.
 3. Ensaya una vez con la guía. Pagar el listado y activar a María **se pueden hacer una sola vez**: después hay que repetir el paso 1.
 
 ## Usuarios
@@ -26,15 +26,16 @@ Requisitos: PostgreSQL 17 activo, Node 22 o superior y el `.env` copiado de `.en
 | `carlos.demo@vecinopay.test` | Dueño de 2 tiendas (muestra el selector)                | `Tienda#2026`               |
 | `ana.demo@vecinopay.test`    | Dueña sin clientes (resumen vacío)                      | `Tienda#2026`               |
 
-## Cómo cambiar el reloj
+## Fechas
 
-La demo usa un reloj fijo. Para cambiarlo, detén la demo con Ctrl+C y levanta la API con otra fecha (la web puede quedar compilada):
+Desde el 02/12/2026 la app no tiene reloj fijo: usa siempre la hora real de Lima, el corte corre solo a las 17:00:01 y,
+si la API estuvo apagada, se pone al día al arrancar. Los juegos de prueba están al 22/09/2026, así que con la fecha real
+sus listados ya aparecen vencidos y con mora. Para ver cualquier caso a otra fecha, elige la fecha en **Deuda a la fecha**,
+en la deuda del cliente o en **Pagos → Cobrar**. Las cifras exactas del informe al 22/09 las reproducen las pruebas
+automáticas (`npm run test:integracion` y `npm run test:e2e`).
 
-```powershell
-$env:RELOJ_FIJO='2026-10-01T12:00:00-05:00'; npm run start:api   # y npm run start:web en otra terminal
-```
-
-Para volver a 22/09/2026 12:00: `Remove-Item Env:RELOJ_FIJO; npm run demo` (con el `.env`, que ya trae esa fecha).
+Para volver al reloj fijo: `git revert` del commit "se quita el reloj fijo" (o `git checkout antes-de-quitar-reloj-fijo`)
+y poner en el `.env` `RELOJ_FIJO=2026-09-22T12:00:00-05:00`.
 
 ## Guion
 

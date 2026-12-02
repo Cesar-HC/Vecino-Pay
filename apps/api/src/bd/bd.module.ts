@@ -1,6 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { cargarConfiguracion } from '../config/configuracion';
-import { RELOJ, RelojFijo, RelojSistema } from '../reloj/reloj';
+import { RELOJ, RelojSistema } from '../reloj/reloj';
 import { BdService } from './bd.service';
 import { PrismaService } from './prisma.service';
 
@@ -9,13 +8,8 @@ import { PrismaService } from './prisma.service';
   providers: [
     PrismaService,
     BdService,
-    {
-      provide: RELOJ,
-      useFactory: () => {
-        const { relojFijo } = cargarConfiguracion(process.env);
-        return relojFijo ? new RelojFijo(relojFijo) : new RelojSistema();
-      },
-    },
+    // Siempre la hora real. Las pruebas automáticas reemplazan este proveedor desde su propio código.
+    { provide: RELOJ, useClass: RelojSistema },
   ],
   exports: [BdService, RELOJ],
 })

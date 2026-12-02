@@ -42,22 +42,20 @@ export function resumenCorte(r: ResultadoCorte): string {
   );
 }
 
-/** Solo con reloj fijo: sin cron no hay listados en la demo. Nunca muestra importes (6.2.1). */
+/** El corte corre solo a las 17:00:01; aquí se puede volver a ejecutar el de hoy. Nunca muestra importes (6.2.1). */
 function CorteDemo() {
   const cliente = useQueryClient();
-  const salud = useQuery({ queryKey: ['salud'], queryFn: api.salud });
   const [confirmar, setConfirmar] = useState(false);
   const corte = useMutation({
     mutationFn: api.ejecutarCorte,
     onSuccess: () => cliente.invalidateQueries(),
     onSettled: () => setConfirmar(false),
   });
-  if (!salud.data?.relojFijo) return null;
   return (
-    <Tarjeta titulo="Demostración: corte del día">
+    <Tarjeta titulo="Corte del día">
       <p className="mb-2 text-sm text-gray-600">
-        Con el reloj fijo no corre el corte automático. Solo procesa la fecha de hoy y después de
-        las 17:00:00.
+        El corte corre solo todos los días a las 17:00:01 y, si la API estuvo apagada, se pone al día al arrancar.
+        Este botón lo vuelve a ejecutar para hoy; solo funciona después de las 17:00:00.
       </p>
       <Boton variante="secundario" onClick={() => setConfirmar(true)}>
         Ejecutar corte de hoy

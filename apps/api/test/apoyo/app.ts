@@ -9,7 +9,6 @@ import { RELOJ, Reloj } from '../../src/reloj/reloj';
 
 /** Reloj que las pruebas mueven. Vive aquí y nunca en src/. */
 export class RelojControlable implements Reloj {
-  readonly fijo = true;
   private instante = new Date('2026-09-22T17:00:00.000Z');
   ahora() {
     return new Date(this.instante);

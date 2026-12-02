@@ -27,14 +27,18 @@ describe('configuración', () => {
     expect(problemas({ JWT_SECRET: 'cambia-este-secreto', DATABASE_URL: URL_OK })).toHaveLength(1);
     expect(cargarConfiguracion({ JWT_SECRET: SECRETO, DATABASE_URL: URL_OK }).entorno).toBe('production');
   });
-  it('producción rechaza secreto corto, reloj fijo y clave por defecto, y los informa juntos', () => {
+  it('producción rechaza secreto corto y clave por defecto, y los informa juntos', () => {
     const p = problemas({
       NODE_ENV: 'production',
       JWT_SECRET: 'corto',
-      RELOJ_FIJO: '2026-09-22T12:00:00-05:00',
       DATABASE_URL: 'postgresql://vecinopay_app:VecinoApp2026dev@127.0.0.1:5432/vecinopay',
     });
-    expect(p).toHaveLength(3);
+    expect(p).toHaveLength(2);
+  });
+  it('RELOJ_FIJO ya no fija la hora: solo avisa que se puede borrar', () => {
+    const c = cargarConfiguracion({ NODE_ENV: 'development', JWT_SECRET: SECRETO, DATABASE_URL: URL_OK, RELOJ_FIJO: '2026-09-22T12:00:00-05:00' });
+    expect(c.avisos.some((a) => a.includes('RELOJ_FIJO ya no se usa'))).toBe(true);
+    expect('relojFijo' in c).toBe(false);
   });
   it('postgres y el dueño de la base también se rechazan; el secreto conocido avisa en desarrollo', () => {
     expect(problemas({ NODE_ENV: 'test', JWT_SECRET: 'a', DATABASE_URL: 'postgresql://postgres:x@127.0.0.1:5432/vecinopay' })).toHaveLength(1);

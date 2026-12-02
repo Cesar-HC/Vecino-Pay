@@ -25,7 +25,7 @@ function apiFalsa(rutas: Ruta[]) {
     const metodo = op?.method ?? 'GET';
     llamadas.push({ metodo, ruta, cuerpo: op?.body ? JSON.parse(String(op.body)) : undefined });
     const r = rutas.find((x) => x.ruta.test(ruta) && (x.metodo ?? 'GET') === metodo);
-    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00', relojFijo: false }), { status: 200 });
+    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00' }), { status: 200 });
     if (!r)
       return new Response(
         JSON.stringify({ codigo: 'NO_EXISTE', mensaje: `Sin simular: ${ruta}` }),
@@ -116,7 +116,7 @@ describe('sesión', () => {
           tiendas: [],
         },
       },
-      { ruta: /salud/, cuerpo: { relojFijo: false } },
+      { ruta: /salud/, cuerpo: {} },
     ]);
     montar(
       <Routes>
@@ -164,7 +164,7 @@ describe('sesión', () => {
           tiendas,
         },
       },
-      { ruta: /salud/, cuerpo: { relojFijo: false } },
+      { ruta: /salud/, cuerpo: {} },
       { metodo: 'POST', ruta: /cambiar-tienda/, cuerpo: { token: 'nuevo', tienda: tiendas[1] } },
     ]);
     montar(
@@ -201,7 +201,7 @@ describe('cambio de tienda', () => {
           tiendas,
         },
       },
-      { ruta: /salud/, cuerpo: { relojFijo: false } },
+      { ruta: /salud/, cuerpo: {} },
       { metodo: 'POST', ruta: /cambiar-tienda/, cuerpo: { token: 'nuevo', tienda: tiendas[1] } },
     ]);
     let montajes = 0;

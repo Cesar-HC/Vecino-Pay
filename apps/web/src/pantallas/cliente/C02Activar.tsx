@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { api } from '../../api/api';
-import { FranjaReloj } from '../../plantillas/Plantilla';
 import { inicioDe, useSesion } from '../../sesion/Sesion';
 import { Boton, Campo, claseEntrada, Franja, mensajeError } from '../../ui/base';
 
@@ -75,7 +74,6 @@ export default function C02Activar() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <FranjaReloj />
       <div className="mx-auto max-w-md p-4 sm:p-6">
         <header className="mb-6 text-center">
           <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-vecino-primario">

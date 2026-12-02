@@ -63,7 +63,7 @@ export class ValorHoyDto {
   @Opcional() @IsFecha() fecha?: string;
 }
 
-/** Vencido si no está pagado y su fecha de pago ya pasó. Se calcula al leer: con reloj fijo el trabajo diario no corre. */
+/** Vencido si no está pagado y su fecha de pago ya pasó. Se calcula al leer, sin esperar al trabajo diario. */
 export function estadoEfectivo(l: listado_pago, fechaOperativa: string): string {
   if (l.estado === 'PAGADO') return 'PAGADO';
   return deFechaBd(l.fecha_pago) < fechaOperativa ? 'VENCIDO' : l.estado;

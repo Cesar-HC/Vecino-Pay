@@ -30,7 +30,7 @@ function apiFalsa(perfilSesion?: string) {
       return new Response(JSON.stringify(usuario(perfilSesion)), { status: 200 });
     }
     if (ruta.includes('salud'))
-      return new Response(JSON.stringify({ relojFijo: false }), { status: 200 });
+      return new Response(JSON.stringify({}), { status: 200 });
     return new Response(JSON.stringify({ codigo: 'SIN_SESION', mensaje: 'x' }), { status: 401 });
   });
   return logins;

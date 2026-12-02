@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { FranjaReloj } from '../../plantillas/Plantilla';
 import { inicioDe, useSesion } from '../../sesion/Sesion';
 import { Franja } from '../../ui/base';
 import FormularioComercio from '../admin/A01Login';
@@ -23,7 +22,6 @@ export default function Ingreso({ modoInicial }: { modoInicial: Modo }) {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <FranjaReloj />
       <div className="mx-auto grid max-w-4xl gap-6 p-4 md:grid-cols-2 md:p-10">
         <section className="flex flex-col justify-center rounded-2xl bg-vecino-oscuro p-6 text-white md:p-8">
           <h1 className="text-3xl font-bold">VecinoPay</h1>

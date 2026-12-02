@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import A02Resumen from '../pantallas/admin/A02Resumen';
 import D04NuevaCompra from '../pantallas/dueno/D04NuevaCompra';
 import { D07Pago } from '../pantallas/dueno/D07Pago';
-import { FranjaReloj } from '../plantillas/Plantilla';
 import { Guarda, ProveedorSesion } from '../sesion/Sesion';
 
 vi.mock('../ui/Graficos', () => ({ GraficoBarras: () => null, GraficoCirculo: () => null }));
@@ -22,7 +21,7 @@ function apiFalsa(rutas: Ruta[]) {
     const metodo = op?.method ?? 'GET';
     llamadas.push({ metodo, ruta, cuerpo: op?.body ? JSON.parse(String(op.body)) : undefined });
     const r = rutas.find((x) => x.ruta.test(ruta) && (x.metodo ?? 'GET') === metodo);
-    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00', relojFijo: false }), { status: 200 });
+    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00' }), { status: 200 });
     if (!r)
       return new Response(
         JSON.stringify({ codigo: 'NO_EXISTE', mensaje: `Sin simular: ${ruta}` }),
@@ -91,43 +90,6 @@ describe('Guarda', () => {
   });
 });
 
-describe('franja de reloj', () => {
-  it('con hora real no aparece', async () => {
-    apiFalsa([
-      {
-        ruta: /salud/,
-        cuerpo: {
-          relojFijo: false,
-          fechaLima: '2026-09-22',
-          horaLima: '12:00:00',
-          fechaOperativa: '2026-09-22',
-        },
-      },
-    ]);
-    const { container } = montar(<FranjaReloj />);
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 20));
-    expect(container).toBeEmptyDOMElement();
-  });
-  it('con reloj fijo avisa la fecha y si cuenta como del día siguiente', async () => {
-    apiFalsa([
-      {
-        ruta: /salud/,
-        cuerpo: {
-          relojFijo: true,
-          fechaLima: '2026-09-26',
-          horaLima: '17:30:00',
-          fechaOperativa: '2026-09-27',
-        },
-      },
-    ]);
-    montar(<FranjaReloj />);
-    expect(await screen.findByText(/reloj fijo en 26\/09\/2026 17:30:00/)).toHaveTextContent(
-      'Cuenta como del 27/09/2026',
-    );
-  });
-});
-
 describe('A02', () => {
   const RESUMEN = {
     tiendasActivas: 5,
@@ -140,15 +102,12 @@ describe('A02', () => {
     ultimasOperaciones: [],
   };
 
-  it('sin reloj fijo no ofrece el corte', async () => {
-    apiFalsa([
-      { ruta: /plataforma/, cuerpo: RESUMEN },
-      { ruta: /salud/, cuerpo: { relojFijo: false } },
-    ]);
+  it('ofrece volver a ejecutar el corte del día, que corre solo a las 17:00:01', async () => {
+    apiFalsa([{ ruta: /plataforma/, cuerpo: RESUMEN }]);
     montar(<A02Resumen />);
     expect(await screen.findByText('Tiendas activas')).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByText('Ejecutar corte de hoy')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ejecutar corte de hoy' })).toBeInTheDocument();
+    expect(screen.getByText(/corre solo todos los días a las 17:00:01/)).toBeInTheDocument();
   });
 
   it('el resultado del corte no muestra importes', async () => {
@@ -157,7 +116,6 @@ describe('A02', () => {
       {
         ruta: /salud/,
         cuerpo: {
-          relojFijo: true,
           fechaLima: '2026-10-20',
           horaLima: '17:00:01',
           fechaOperativa: '2026-10-21',

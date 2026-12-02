@@ -296,7 +296,7 @@ export function D06Detalle() {
           )}
         </Tarjeta>
       </div>
-      {l.estado !== 'PAGADO' && (
+      {l.estado !== 'PAGADO' && l.estadoEfectivo !== 'VENCIDO' && (
         <div data-sin-imprimir>
           <ValorDeHoy listado={l} />
         </div>

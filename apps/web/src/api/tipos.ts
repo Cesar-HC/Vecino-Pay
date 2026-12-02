@@ -16,7 +16,6 @@ export interface Salud {
   horaLima: string;
   horaCorte: string;
   fechaOperativa: string;
-  relojFijo: boolean;
 }
 
 export interface TiendaCorta {

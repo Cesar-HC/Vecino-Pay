@@ -95,12 +95,14 @@ export function limpiarEstado(): void {
 
 /** Lanza la API de pruebas con su propia base y el reloj indicado. */
 export function lanzarApi(reloj: string): void {
-  lanzar('api', process.execPath, [path.join(RAIZ, 'apps', 'api', 'dist', 'main.js')], RAIZ, {
+  // La API ya no tiene reloj fijo: este script la levanta con la hora de la prueba inyectada (ver su comentario).
+  // NODE_ENV=test apaga el corte automático; cada prueba lo ejecuta cuando lo necesita.
+  lanzar('api', process.execPath, [path.join(RAIZ, 'e2e', 'api-con-reloj.cjs')], RAIZ, {
     PORT: String(API_PORT),
     DATABASE_URL: bd('url-app'),
     JWT_SECRET: JWT_E2E,
-    NODE_ENV: 'development',
-    RELOJ_FIJO: reloj,
+    NODE_ENV: 'test',
+    RELOJ_E2E: reloj,
     CORS_ORIGENES: `http://127.0.0.1:${WEB_PORT},http://localhost:${WEB_PORT}`,
   });
 }
@@ -166,7 +168,7 @@ export async function esperarWeb(maxSegundos = 60): Promise<void> {
 }
 
 /**
- * Cambia el reloj de la demo: reinicia solo la API con otra RELOJ_FIJO. Se llama desde un worker,
+ * Cambia la hora de la prueba: reinicia solo la API con otra RELOJ_E2E. Se llama desde un worker,
  * que no comparte memoria con global-setup: por eso el PID está en un archivo. La web no se reinicia
  * (vite preview resuelve el destino del proxy en cada petición).
  */

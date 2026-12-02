@@ -2,7 +2,6 @@ export interface Configuracion {
   entorno: 'development' | 'test' | 'production';
   puerto: number;
   jwtSecreto: string;
-  relojFijo: string | null;
   corsOrigenes: string[];
   avisos: string[];
 }
@@ -11,7 +10,6 @@ const SECRETOS_CONOCIDOS = ['cambia-este-secreto', 'secret', 'changeme', 'jwt-se
 const CLAVE_POR_DEFECTO = 'VecinoApp2026dev';
 /** El superusuario y el dueño de la base nunca son el usuario de la API. */
 const USUARIOS_PROHIBIDOS = ['postgres', 'vecinopay_owner'];
-const ISO_CON_ZONA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export class ConfiguracionInvalida extends Error {
   constructor(public readonly problemas: string[]) {
@@ -34,16 +32,6 @@ export function cargarConfiguracion(env: Record<string, string | undefined>): Co
     problemas.push(
       'JWT_SECRET en producción debe tener 32 o más caracteres y no ser un valor conocido.',
     );
-  }
-
-  const relojFijo = env.RELOJ_FIJO ? env.RELOJ_FIJO : null;
-  if (relojFijo) {
-    if (produccion) problemas.push('RELOJ_FIJO no se permite en producción.');
-    else if (!ISO_CON_ZONA.test(relojFijo)) {
-      problemas.push(
-        'RELOJ_FIJO debe ser ISO 8601 con desplazamiento, por ejemplo 2026-09-22T12:00:00-05:00.',
-      );
-    }
   }
 
   const url = env.DATABASE_URL ?? '';
@@ -82,11 +70,13 @@ export function cargarConfiguracion(env: Record<string, string | undefined>): Co
   const avisos = SECRETOS_CONOCIDOS.includes(jwt)
     ? ['JWT_SECRET es un valor conocido: úsalo solo en desarrollo.']
     : [];
+  if (env.RELOJ_FIJO) {
+    avisos.push('RELOJ_FIJO ya no se usa: la API trabaja siempre con la hora real de Lima. Puedes borrar esa línea del .env.');
+  }
   return {
     entorno,
     puerto: Number(env.PORT ?? 3000),
     jwtSecreto: jwt,
-    relojFijo,
     corsOrigenes: cors.length ? cors : ['http://localhost:5173', 'http://localhost:8080'],
     avisos,
   };

@@ -9,7 +9,7 @@ import { RELOJ, Reloj } from './reloj/reloj';
 export class SaludController {
   constructor(@Inject(RELOJ) private readonly reloj: Reloj) {}
 
-  /** Comprueba que la API responde, con qué hora trabaja y si esa hora es la fija de la demo. */
+  /** Comprueba que la API responde y con qué hora de Lima trabaja. */
   @Publico()
   @Get()
   estado() {
@@ -22,7 +22,6 @@ export class SaludController {
       horaLima: hora,
       horaCorte: HORA_CORTE,
       fechaOperativa: fechaOperativa(ahora),
-      relojFijo: this.reloj.fijo,
     };
   }
 }

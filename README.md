@@ -92,24 +92,21 @@ Los datos que no salen del informe están marcados como `FICTICIO (demo)` en `db
 
 ## Probar la API
 
-Por defecto la demo usa la fecha real (`RELOJ_FIJO` vacío). Para reproducir los ejemplos de septiembre se puede fijar el reloj expresamente.
-Para otra fecha, detén la demo (Ctrl+C) y levanta la API con otra fecha; vacía, usa la hora real. La API no arranca en producción si tiene valor.
-
-```powershell
-$env:RELOJ_FIJO='2026-09-26T17:30:00-05:00'; npm run start:api   # y npm run start:web en otra terminal
-```
+La API usa siempre la hora real de Lima (ya no hay reloj fijo). Para ver la deuda a otra fecha, elige la fecha en
+Deuda a la fecha, en la deuda del cliente o en Pagos → Cobrar. Las pruebas automáticas fijan su propia hora: las de
+integración con `RelojControlable` (test/apoyo) y las de navegador con `e2e/api-con-reloj.cjs`.
 
 Todas las rutas están en Swagger (http://localhost:3000/api/docs), con su botón **Authorize** para el token de
-`POST /api/auth/login`. Con el reloj fijo no hay corte automático: lo ejecuta el administrador con
+`POST /api/auth/login`. El corte corre solo a las 17:00:01; el administrador puede volver a ejecutarlo con
 `POST /api/cortes/ejecutar` o con el botón de A02 en la web, solo para hoy y después de las 17:00:00.
 
 ## Probar la web
 
-Abre http://localhost:8080 e inicia sesión con los usuarios de demo. Con el reloj en 22/09/2026, D01 de Rosa muestra
-S/ 502.72, S/ 228.42 (26/09/2026), S/ 4.80, S/ 0.00 y S/ 20.01.
+Abre http://localhost:8080 e inicia sesión con los usuarios de demo. Al 22/09/2026 (fecha de los juegos), D01 de Rosa
+mostraba S/ 502.72, S/ 228.42 (26/09/2026), S/ 4.80, S/ 0.00 y S/ 20.01.
 
-Para el pago del juego 1, pon el reloj en `2026-10-01T12:00:00-05:00` y abre Pagos con Rosa: el total es S/ 228.72,
-un pago de S/ 200.00 se rechaza y S/ 228.72 se acepta, con imputación S/ 0.30, S/ 4.80 y S/ 223.62. Un listado se paga
+Para el pago del juego 1 al 01/10/2026, abre Pagos con Rosa y elige esa fecha: el total es S/ 229.90 (capital 223.62,
+compensatorio 4.80 + 1.18 por los 5 días de atraso y mora 0.30). Un listado se paga
 una sola vez: repetirlo exige recargar las semillas con `npm run db:recrear -- --confirmar`, que borra todos los datos de `vecinopay`.
 
 ## Probar el celular (cliente)
