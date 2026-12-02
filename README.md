@@ -6,6 +6,9 @@ Trabajo final del curso Finanzas e Ingeniería Económica (FIE 7651, ciclo 2026-
 La fuente de verdad es el informe **Trabajo_Final_FIE_7651_VecinoPay_v8.docx**: la app
 reproduce sus reglas, fórmulas (sección 6.3), juegos de prueba (6.4) y modelo de datos (sección 8).
 
+> **Último avance (02/12/2026):** correcciones de la exposición, reportes de deuda a la fecha, cronogramas por cuota y
+> app sin reloj fijo. Lee [`AVANCE.md`](AVANCE.md) antes de continuar.
+
 ## Estructura
 
 ```
