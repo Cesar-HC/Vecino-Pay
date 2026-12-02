@@ -23,6 +23,8 @@ const RUTAS_CON_ID_DUENO: [string, string, object?][] = [
   ['GET', '/clientes/:id'],
   ['PATCH', '/clientes/:id', { nombres: 'x' }],
   ['PATCH', '/clientes/:id/estado', { estado: 'INACTIVO' }],
+  ['GET', '/clientes/:id/deuda'],
+  ['POST', '/clientes/:id/pago-anticipado', { compras: ['1'], montoPagado: '1.00', medioPago: 'Efectivo' }],
   ['GET', '/compras/:id'],
   ['GET', '/compras/:id/cronograma'],
   ['GET', '/listados/:id'],
@@ -64,6 +66,7 @@ const MUTACIONES = [
   'POST /compras/simular', // No guarda.
   'POST /cortes/ejecutar',
   'POST /listados/:id/pago',
+  'POST /clientes/:id/pago-anticipado',
 ];
 
 const llamar = (metodo: string, ruta: string, token: string, cuerpo?: object) =>

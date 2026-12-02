@@ -1,0 +1,88 @@
+import { Prueba, LUIS, dniUnico } from '../apoyo/app';
+
+/** Casos de la exposición del 01/12/2026: deuda a una fecha, pago anticipado y cuota pagada tarde o antes. */
+jest.setTimeout(60000);
+const p = new Prueba();
+beforeAll(async () => { await p.iniciar(); });
+afterAll(() => p.cerrar());
+
+async function preparar(nombre: string, extraCliente: object = {}) {
+  const admin = await p.admin();
+  const tienda = await p.crearTienda(nombre, admin, await p.rosa());
+  const datos = LUIS(dniUnico());
+  const cliente = (await p.post('/clientes', tienda.token, {
+    dni: datos.dni, nombres: datos.nombres, apellidos: datos.apellidos, password: datos.password, aceptaDatos: true,
+    moneda: 'PEN', limiteCredito: '500.00',
+    tasa: { tipo: 'EFECTIVA', valor: '0.30', plazo: 360 },
+    tasaMora: { tipo: 'EFECTIVA', valor: '0.15', plazo: 360 },
+    ...extraCliente,
+  }).expect(201)).body;
+  const producto = (precioLista: string) => p.post('/productos', tienda.token, {
+    codigo: `P${precioLista.replace('.', '')}`, nombre: `Producto de ${precioLista}`, unidad: 'unid',
+    precioContado: '40.00', precioLista, permiteFinMes: true, permiteCuotas: true,
+  }).expect(201).then((r) => r.body.id as string);
+  return { admin, tienda, cliente, producto };
+}
+
+it('compra de hoy pagada hoy: el reporte muestra 0 de interés y el pago anticipado cobra solo el precio', async () => {
+  p.reloj.fijar('2026-12-01T12:00:00');
+  const { admin, tienda, cliente, producto } = await preparar('Pago anticipado');
+  const compra = (await p.post('/compras', tienda.token, {
+    clienteId: cliente.id, modalidad: 'FIN_MES', items: [{ productoId: await producto('43.00'), cantidad: '1' }],
+  }).expect(201)).body;
+  const deuda = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
+  expect(deuda.compras).toHaveLength(1);
+  expect(deuda.compras[0]).toMatchObject({ capital: '43.00', dias: 0, interes: '0.00', diasAlVencimiento: 25, interesAlVencimiento: '0.79', total: '43.00' });
+  expect(deuda.totales.total).toBe('43.00');
+  // Al vencimiento sí cobraría los 25 días.
+  const alVencer = (await p.get(`/clientes/${cliente.id}/deuda?fecha=2026-12-26&hora=12:00`, tienda.token).expect(200)).body;
+  expect(alVencer.compras[0].interes).toBe('0.79');
+
+  await p.post(`/clientes/${cliente.id}/pago-anticipado`, tienda.token, { compras: [compra.id], montoPagado: '43.79', medioPago: 'Efectivo' }).expect(422);
+  const recibo = (await p.post(`/clientes/${cliente.id}/pago-anticipado`, tienda.token, {
+    compras: [compra.id], montoPagado: '43.00', medioPago: 'Yape', numeroOperacion: '123456',
+  }).expect(201)).body;
+  expect(recibo.imputacion).toEqual({ mora: '0.00', interes: '0.00', capital: '43.00' });
+  expect(recibo.listado.numero).toMatch(/^PA-202612-\d{5}$/);
+  expect(recibo.disponible).toBe('500.00');
+  expect((await p.get(`/compras/${compra.id}`, tienda.token)).body.estado).toBe('PAGADA');
+  expect((await p.get(`/clientes/${cliente.id}/deuda`, tienda.token)).body.compras).toHaveLength(0);
+  await p.post(`/clientes/${cliente.id}/pago-anticipado`, tienda.token, { compras: [compra.id], montoPagado: '43.00', medioPago: 'Efectivo' }).expect(409);
+  // El corte ya no la lista.
+  p.reloj.fijar('2026-12-20T17:01:00');
+  await p.post('/cortes/ejecutar', admin).expect(200);
+  const listados = (await p.get('/listados', tienda.token)).body.items as { numero: string }[];
+  expect(listados.map((l) => l.numero.slice(0, 2))).toEqual(['PA']);
+});
+
+it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01/12 suma 2.36 + 1.30 de compensatorio y 0.69 de mora', async () => {
+  p.reloj.fijar('2026-09-15T12:00:00');
+  const { admin, tienda, cliente, producto } = await preparar('Cuota vencida', { diaCorte: 25, diaPago: 30 });
+  const compra = (await p.post('/compras', tienda.token, {
+    clienteId: cliente.id, modalidad: 'CUOTAS', numCuotas: 2, items: [{ productoId: await producto('105.50'), cantidad: '1' }],
+  }).expect(201)).body;
+  const cronograma = (await p.get(`/compras/${compra.id}/cronograma`, tienda.token).expect(200)).body;
+  expect(cronograma.filas[0]).toMatchObject({ vence: '2026-10-30', cuota: '55.10', interes: '2.36', amortizacion: '52.74' });
+
+  // Antes de que se liste: cancelación anticipada el 15/10 = 106.66 × (1.30)^(15/360).
+  p.reloj.fijar('2026-10-15T12:00:00');
+  const deuda = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
+  expect(deuda.creditos[0].cancelacion).toMatchObject({ desde: '2026-09-30', dias: 15, saldo: '106.66', total: '107.83' });
+
+  p.reloj.fijar('2026-10-25T17:01:00');
+  await p.post('/cortes/ejecutar', admin).expect(200);
+  const [l] = (await p.get('/listados', tienda.token)).body.items;
+  expect(l.fechaPago).toBe('2026-10-30');
+  const antes = (await p.get(`/listados/${l.id}/liquidacion?fechaPago=2026-10-28&horaPago=12:00`, tienda.token).expect(200)).body;
+  expect(antes.lineas).toMatchObject({ interesAlVencimiento: '2.36', ajusteInteres: '-0.08', mora: '0.00', total: '55.02' });
+  const tarde = (await p.get(`/listados/${l.id}/liquidacion?fechaPago=2026-12-01&horaPago=12:00`, tienda.token).expect(200)).body;
+  expect(tarde.diasMora).toBe(32);
+  expect(tarde.lineas).toMatchObject({ capital: '52.74', interesAlVencimiento: '2.36', ajusteInteres: '1.30', baseMora: '55.10', mora: '0.69', total: '57.09' });
+  // Con un listado de cuota pendiente, el crédito no se cancela por adelantado.
+  p.reloj.fijar('2026-12-01T12:00:00');
+  const hoy = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
+  expect(hoy.listados[0].liquidacion.lineas.total).toBe('57.09');
+  expect(hoy.creditos[0].cancelacion).toBeNull();
+  const recibo = (await p.post(`/listados/${l.id}/pago`, tienda.token, { montoPagado: '57.09', medioPago: 'Efectivo' }).expect(201)).body;
+  expect(recibo.imputacion).toEqual({ mora: '0.69', interes: '3.66', capital: '52.74' });
+});
