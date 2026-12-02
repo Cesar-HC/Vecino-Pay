@@ -33,6 +33,30 @@ export class DeudaFechaDto {
   @Opcional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'La hora debe tener formato HH:MM.' }) hora?: string;
 }
 
+export class DeudaGeneralDto extends DeudaFechaDto {
+  /** VENCIDO: solo lo que ya debió pagarse (exigible hoy). TODO: cancelar toda la deuda en esa fecha. */
+  @Opcional() @IsIn(['VENCIDO', 'TODO']) alcance?: 'VENCIDO' | 'TODO';
+}
+
+/** Una obligación del cliente liquidada a la fecha: una compra o cuota de un listado, una compra sin listado o un crédito. */
+export interface Obligacion {
+  clienteId: bigint; compraId: bigint; tipo: 'LISTADO' | 'COMPRA' | 'CREDITO'; referencia: string; ticket: string;
+  vence: string; vencido: boolean; diasMora: number; capital: Dec; interes: Dec; mora: Dec;
+}
+
+/** Reparte un importe en partes proporcionales a los pesos; la última absorbe el redondeo. */
+export function repartir(total: Dec, pesos: Dec[]): Dec[] {
+  const suma = pesos.reduce((s, x) => s.plus(x), new Dec(0));
+  if (suma.isZero()) return pesos.map((_, i) => (i === pesos.length - 1 ? total : new Dec(0)));
+  let resto = total;
+  return pesos.map((w, i) => {
+    if (i === pesos.length - 1) return resto;
+    const parte = total.times(w).div(suma).toDecimalPlaces(2, Dec.ROUND_HALF_UP);
+    resto = resto.minus(parte);
+    return parte;
+  });
+}
+
 export class PagoAnticipadoDto {
   @Opcional() @IsFecha() fechaPago?: string;
   @Opcional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'La hora debe tener formato HH:MM.' }) horaPago?: string;
@@ -91,7 +115,7 @@ async function leerDeuda(bd: Ambito, clienteId: bigint) {
   const listados = await bd.listado_pago.findMany({
     where: { cliente_id: clienteId, estado: { not: 'PAGADO' } },
     orderBy: [{ fecha_pago: 'asc' }, { id: 'asc' }],
-    include: { listado_item: { orderBy: { orden: 'asc' } } },
+    include: { listado_item: { orderBy: { orden: 'asc' }, include: { compra: { select: { ticket: true } }, cuota: { select: { compra_id: true, compra: { select: { ticket: true } } } } } } },
   });
   const compras = await bd.compra.findMany({
     where: { cliente_id: clienteId, modalidad: 'FIN_MES', estado: 'PENDIENTE', listado_item: { none: {} } },
@@ -103,6 +127,43 @@ async function leerDeuda(bd: Ambito, clienteId: bigint) {
     include: { cuota: { orderBy: { numero: 'asc' }, include: { listado_item: { select: { id: true } } } } },
   })) as CompraConCuotas[];
   return { cl, listados, compras, creditos };
+}
+
+/** Todas las obligaciones pendientes de un cliente, liquidadas a la fecha operativa (sin pagar nada). */
+function obligacionesCliente(d: Awaited<ReturnType<typeof leerDeuda>>, operativa: string): Obligacion[] {
+  const { cl, listados, compras, creditos } = d;
+  const filas: Obligacion[] = [];
+  for (const l of listados) {
+    if (operativa < deFechaBd(l.fecha_corte)) continue;
+    const a = calcularLiquidacionListado({ ...l, cliente: cl }, l.listado_item, operativa);
+    const items = l.listado_item.filter((i) => i.tipo !== 'MORA');
+    const moras = repartir(a.mora, a.partidas.map((q) => q.baseMora));
+    const vence = deFechaBd(l.fecha_pago);
+    a.partidas.forEach((q, k) => {
+      const it = items.find((i) => String(i.id) === q.ref)!;
+      const compraId = it.compra_id ?? it.cuota!.compra_id;
+      const ticket = it.compra?.ticket ?? it.cuota?.compra.ticket ?? '';
+      filas.push({ clienteId: cl.id, compraId, tipo: 'LISTADO', referencia: `${l.numero}${q.esCuota ? ' · cuota' : ''}`, ticket,
+        vence, vencido: vence < operativa, diasMora: a.diasMora, capital: q.capital, interes: q.interes, mora: moras[k] });
+    });
+  }
+  for (const x of compras) {
+    if (operativa < fechaCompra(x)) continue;
+    const a = liquidarCompra(cl, x, operativa);
+    const vence = deFechaBd(x.fecha_pago);
+    filas.push({ clienteId: cl.id, compraId: x.id, tipo: 'COMPRA', referencia: 'Sin listado', ticket: x.ticket, vence,
+      vencido: vence < operativa, diasMora: a.diasMora, capital: a.capital, interes: a.interes, mora: a.mora });
+  }
+  for (const x of creditos) {
+    if (operativa < fechaCompra(x)) continue;
+    const { r } = liquidarCredito(cl, x, operativa);
+    if (!r) continue; // Tiene una cuota en un listado sin pagar: esa cuota ya está arriba.
+    const proxima = x.cuota.find((q) => q.estado === 'PENDIENTE');
+    filas.push({ clienteId: cl.id, compraId: x.id, tipo: 'CREDITO', referencia: 'Cancelación del crédito', ticket: x.ticket,
+      vence: proxima ? deFechaBd(proxima.fecha_vencimiento) : operativa, vencido: false, diasMora: 0,
+      capital: r.saldo, interes: r.interes, mora: new Dec(0) });
+  }
+  return filas;
 }
 
 @Injectable()
@@ -186,6 +247,79 @@ export class DeudaService {
       compras: filasCompras.map(limpiar),
       creditos: filasCreditos.map(limpiar),
       totales: { capital: aSoles(capital), interes: aSoles(interes), mora: aSoles(mora), total: aSoles(capital.plus(interes).plus(mora)) },
+    };
+  }
+
+  /**
+   * Deuda de toda la tienda a una fecha: por cliente, por producto y en general, con capital, interés
+   * compensatorio, interés moratorio y total. VENCIDO deja solo lo que ya debió pagarse (lo exigible hoy);
+   * TODO suma además lo que vence después y la cancelación de los créditos en cuotas.
+   */
+  async deudaGeneral(c: ContextoDueno, d: DeudaGeneralDto) {
+    const m = this.momento(d.fecha, d.hora);
+    const alcance = d.alcance ?? 'VENCIDO';
+    const bd = this.bd.enTienda(c.tiendaId);
+    const clientes = await bd.cliente.findMany({
+      where: { OR: [{ listado_pago: { some: { estado: { not: 'PAGADO' } } } }, { compra: { some: { estado: 'PENDIENTE' } } }] },
+      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
+    });
+    let obligaciones: Obligacion[] = [];
+    for (const cl of clientes) obligaciones.push(...obligacionesCliente(await leerDeuda(bd, cl.id), m.operativa));
+    if (alcance === 'VENCIDO') obligaciones = obligaciones.filter((o) => o.vencido);
+    const porId = new Map(clientes.map((x) => [x.id, x]));
+    const detalles = await bd.compra_detalle.findMany({
+      where: { compra_id: { in: [...new Set(obligaciones.map((o) => o.compraId))] } },
+      include: { producto: true }, orderBy: { id: 'asc' },
+    });
+
+    type Suma = { capital: Dec; interes: Dec; mora: Dec; obligaciones: number };
+    const nueva = (): Suma => ({ capital: new Dec(0), interes: new Dec(0), mora: new Dec(0), obligaciones: 0 });
+    const sumar = (t: Suma, capital: Dec, interes: Dec, mora: Dec, contar = true) => {
+      t.capital = t.capital.plus(capital); t.interes = t.interes.plus(interes); t.mora = t.mora.plus(mora);
+      if (contar) t.obligaciones++;
+    };
+    const general = new Map<string, Suma & { clientes: Set<bigint> }>();
+    const clientesT = new Map<bigint, Suma & { maxDiasMora: number }>();
+    const productos = new Map<string, Suma & { codigo: string; nombre: string; moneda: string; compras: Set<bigint> }>();
+    for (const o of obligaciones) {
+      const cl = porId.get(o.clienteId)!;
+      const g = general.get(cl.moneda) ?? { ...nueva(), clientes: new Set<bigint>() };
+      sumar(g, o.capital, o.interes, o.mora); g.clientes.add(o.clienteId); general.set(cl.moneda, g);
+      const t = clientesT.get(o.clienteId) ?? { ...nueva(), maxDiasMora: 0 };
+      sumar(t, o.capital, o.interes, o.mora); t.maxDiasMora = Math.max(t.maxDiasMora, o.diasMora); clientesT.set(o.clienteId, t);
+      // Por producto: la obligación se reparte según el subtotal de cada producto en la compra.
+      const lineas = detalles.filter((x) => x.compra_id === o.compraId);
+      const pesos = lineas.map((x) => aDecBd(x.subtotal));
+      const [cs, is, ms] = [repartir(o.capital, pesos), repartir(o.interes, pesos), repartir(o.mora, pesos)];
+      lineas.forEach((x, k) => {
+        const clave = `${x.producto_id}-${cl.moneda}`;
+        const pr = productos.get(clave) ?? { ...nueva(), codigo: x.producto.codigo, nombre: x.producto.nombre, moneda: cl.moneda, compras: new Set<bigint>() };
+        sumar(pr, cs[k], is[k], ms[k], false); pr.compras.add(o.compraId); productos.set(clave, pr);
+      });
+    }
+    const salida = (t: Suma) => ({
+      capital: aSoles(t.capital), interes: aSoles(t.interes), mora: aSoles(t.mora),
+      total: aSoles(t.capital.plus(t.interes).plus(t.mora)), obligaciones: t.obligaciones,
+    });
+    const porTotal = <T extends { total: string }>(a: T, b: T) => Number(b.total) - Number(a.total);
+    return {
+      fecha: m.fecha, hora: m.hora.slice(0, 5), fechaOperativa: m.operativa, alcance,
+      general: [...general.entries()].map(([moneda, t]) => ({ moneda, clientes: t.clientes.size, ...salida(t) })),
+      porCliente: [...clientesT.entries()].map(([id, t]) => {
+        const cl = porId.get(id)!;
+        return { clienteId: aId(id), cliente: `${cl.nombres} ${cl.apellidos}`, dni: cl.dni, moneda: cl.moneda, diasMora: t.maxDiasMora, ...salida(t) };
+      }).sort(porTotal),
+      porProducto: [...productos.values()].map((t) => ({
+        codigo: t.codigo, nombre: t.nombre, moneda: t.moneda, compras: t.compras.size, ...salida(t),
+      })).sort(porTotal),
+      obligaciones: obligaciones.map((o) => {
+        const cl = porId.get(o.clienteId)!;
+        return {
+          clienteId: aId(o.clienteId), cliente: `${cl.nombres} ${cl.apellidos}`, moneda: cl.moneda, tipo: o.tipo, referencia: o.referencia,
+          ticket: o.ticket, compraId: aId(o.compraId), vence: o.vence, vencido: o.vencido, diasMora: o.diasMora,
+          capital: aSoles(o.capital), interes: aSoles(o.interes), mora: aSoles(o.mora), total: aSoles(o.capital.plus(o.interes).plus(o.mora)),
+        };
+      }).sort((a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.cliente.localeCompare(b.cliente))),
     };
   }
 
@@ -327,5 +461,19 @@ export class DeudaController {
   @Post(':id/pago-anticipado')
   pagoAnticipado(@Ctx() c: ContextoDueno, @Param('id', ParseIdPipe) id: bigint, @Body() d: PagoAnticipadoDto) {
     return this.s.pagoAnticipado(c, id, d);
+  }
+}
+
+@ApiTags('deuda')
+@ApiBearerAuth()
+@Roles('DUENO')
+@Controller('deuda')
+export class DeudaTiendaController {
+  constructor(private readonly s: DeudaService) {}
+
+  /** Deuda de la tienda a una fecha, por cliente, por producto y en general. */
+  @Get()
+  general(@Ctx() c: ContextoDueno, @Query() d: DeudaGeneralDto) {
+    return this.s.deudaGeneral(c, d);
   }
 }

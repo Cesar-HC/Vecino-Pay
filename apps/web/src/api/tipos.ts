@@ -604,3 +604,20 @@ export interface ListaCuotas {
   hoy: string;
   totales: { interes: Monto; amortizacion: Monto; monto: Monto };
 }
+
+interface ImportesDeuda { capital: Monto; interes: Monto; mora: Monto; total: Monto }
+
+/** Deuda de la tienda a una fecha: en general, por cliente, por producto y por obligación. */
+export interface DeudaGeneral {
+  fecha: string;
+  hora: string;
+  fechaOperativa: string;
+  alcance: 'VENCIDO' | 'TODO';
+  general: (ImportesDeuda & { moneda: Moneda; clientes: number; obligaciones: number })[];
+  porCliente: (ImportesDeuda & { clienteId: string; cliente: string; dni: string; moneda: Moneda; diasMora: number; obligaciones: number })[];
+  porProducto: (ImportesDeuda & { codigo: string; nombre: string; moneda: Moneda; compras: number })[];
+  obligaciones: (ImportesDeuda & {
+    clienteId: string; cliente: string; moneda: Moneda; tipo: 'LISTADO' | 'COMPRA' | 'CREDITO'; referencia: string;
+    ticket: string; compraId: string; vence: string; vencido: boolean; diasMora: number;
+  })[];
+}

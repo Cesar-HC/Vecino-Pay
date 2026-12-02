@@ -64,6 +64,7 @@ const MENU_DUENO = [
   { a: '/dueno/clientes', texto: 'Clientes' },
   { a: '/dueno/listados', texto: 'Listados' },
   { a: '/dueno/pagos', texto: 'Pagos' },
+  { a: '/dueno/deuda', texto: 'Deuda a la fecha' },
   { a: '/dueno/cronogramas', texto: 'Cronogramas' },
   { a: '/dueno/productos', texto: 'Catálogo' },
   { a: '/dueno/ayuda', texto: 'Ayuda' },

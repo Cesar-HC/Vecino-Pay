@@ -7,6 +7,7 @@ import type {
   CompraEntrada,
   Cronograma,
   DeudaCliente,
+  DeudaGeneral,
   ListaCuotas,
   EstadoRegistro,
   FilaAuditoria,
@@ -114,6 +115,7 @@ export const api = {
     pedir<ReciboPago>(`/listados/${id}/pago`, { metodo: 'POST', cuerpo }),
   deudaCliente: (id: string, fecha?: string, hora?: string) =>
     pedir<DeudaCliente>(`/clientes/${id}/deuda${consulta({ fecha, hora })}`),
+  deudaGeneral: (p: Params = {}) => pedir<DeudaGeneral>(`/deuda${consulta(p)}`),
   pagoAnticipado: (id: string, cuerpo: Cuerpo) =>
     pedir<ReciboPagoAnticipado>(`/clientes/${id}/pago-anticipado`, { metodo: 'POST', cuerpo }),
 

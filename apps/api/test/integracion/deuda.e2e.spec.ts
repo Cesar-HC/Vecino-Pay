@@ -79,6 +79,10 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
   p.reloj.fijar('2026-10-15T12:00:00');
   const deuda = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
   expect(deuda.creditos[0].cancelacion).toMatchObject({ desde: '2026-09-30', dias: 15, saldo: '106.66', total: '107.83' });
+  // Deuda de la tienda: no hay nada vencido; con todo, la cancelación del crédito.
+  expect((await p.get('/deuda', tienda.token).expect(200)).body.obligaciones).toHaveLength(0);
+  const todo = (await p.get('/deuda?alcance=TODO', tienda.token).expect(200)).body;
+  expect(todo.general).toEqual([expect.objectContaining({ moneda: 'PEN', clientes: 1, capital: '106.66', interes: '1.17', mora: '0.00', total: '107.83' })]);
 
   p.reloj.fijar('2026-10-25T17:01:00');
   await p.post('/cortes/ejecutar', admin).expect(200);
@@ -94,6 +98,12 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
   const hoy = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
   expect(hoy.listados[0].liquidacion.lineas.total).toBe('57.09');
   expect(hoy.creditos[0].cancelacion).toBeNull();
+  // Deuda vencida de la tienda al 01/12: en general, por cliente y por producto.
+  const vencida = (await p.get('/deuda', tienda.token).expect(200)).body;
+  expect(vencida.general[0]).toMatchObject({ capital: '52.74', interes: '3.66', mora: '0.69', total: '57.09' });
+  expect(vencida.porCliente).toEqual([expect.objectContaining({ clienteId: cliente.id, diasMora: 32, total: '57.09' })]);
+  expect(vencida.porProducto).toEqual([expect.objectContaining({ nombre: 'Producto de 105.50', compras: 1, total: '57.09' })]);
+  expect(vencida.obligaciones[0]).toMatchObject({ tipo: 'LISTADO', vence: '2026-10-30', vencido: true, ticket: compra.ticket });
   const recibo = (await p.post(`/listados/${l.id}/pago`, tienda.token, { montoPagado: '57.09', medioPago: 'Efectivo' }).expect(201)).body;
   expect(recibo.imputacion).toEqual({ mora: '0.69', interes: '3.66', capital: '52.74' });
   const despues = (await p.get(`/compras/cuotas?clienteId=${cliente.id}`, tienda.token).expect(200)).body.items;
