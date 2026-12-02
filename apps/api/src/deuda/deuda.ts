@@ -40,7 +40,7 @@ export class DeudaGeneralDto extends DeudaFechaDto {
 
 /** Una obligación del cliente liquidada a la fecha: una compra o cuota de un listado, una compra sin listado o un crédito. */
 export interface Obligacion {
-  clienteId: bigint; compraId: bigint; tipo: 'LISTADO' | 'COMPRA' | 'CREDITO'; referencia: string; ticket: string;
+  clienteId: bigint; compraId: bigint; tipo: 'LISTADO' | 'COMPRA' | 'CUOTA' | 'CREDITO'; referencia: string; ticket: string;
   vence: string; vencido: boolean; diasMora: number; capital: Dec; interes: Dec; mora: Dec;
 }
 
@@ -85,12 +85,13 @@ function liquidarCompra(cl: cliente, c: compra, fechaPago: string) {
   });
 }
 
-/** Cancelación del crédito en cuotas; null y un motivo si todavía tiene una cuota listada sin pagar. */
+/**
+ * Deuda de un crédito en cuotas a la fecha: las cuotas sin listado que ya vencieron (o vencen ese día) se deben completas
+ * con su atraso, y las que vencen después se pueden cancelar por adelantado. Las cuotas que ya están en un listado sin
+ * pagar se cobran con ese listado. motivoPago explica por qué no se puede cancelar por adelantado todavía.
+ */
 function liquidarCredito(cl: cliente, c: CompraConCuotas, fechaPago: string) {
-  const listadaSinPagar = c.cuota.find((q) => q.estado === 'PENDIENTE' && q.listado_item.length > 0);
-  if (listadaSinPagar) {
-    return { motivo: `La cuota ${listadaSinPagar.numero} ya está en un listado: primero se paga ese listado.`, r: null };
-  }
+  const listada = c.cuota.find((q) => q.estado === 'PENDIENTE' && q.listado_item.length > 0);
   try {
     const r = cancelacionAnticipada({
       montoLista: aDecBd(c.monto_lista),
@@ -98,13 +99,17 @@ function liquidarCredito(cl: cliente, c: CompraConCuotas, fechaPago: string) {
       fechaPrimerPago: deFechaBd(c.fecha_pago),
       cuotas: c.cuota.map((q) => ({
         ref: String(q.id), numero: q.numero, fechaVencimiento: deFechaBd(q.fecha_vencimiento),
-        saldoInicial: aDecBd(q.saldo_inicial), amortizacion: aDecBd(q.amortizacion), pagada: q.estado === 'PAGADA',
+        saldoInicial: aDecBd(q.saldo_inicial), amortizacion: aDecBd(q.amortizacion), interes: aDecBd(q.interes),
+        pagada: q.estado === 'PAGADA', listada: q.listado_item.length > 0,
       })),
-      tasa: tasaCliente(cl), fechaPago,
+      tasa: tasaCliente(cl), tasaMora: tasaMoraCliente(cl), fechaPago,
     });
-    return { motivo: null, r };
+    const motivoPago = listada ? `La cuota ${listada.numero} ya está en un listado: primero se paga ese listado.`
+      : r.vencidas.length ? `La cuota ${r.vencidas[0].numero} ya venció: primero se cobra con su compensatorio y su mora.`
+      : !r.items.length ? 'No quedan cuotas por vencer.' : null;
+    return { r, motivoPago };
   } catch (e) {
-    if (e instanceof ErrorFinanciero) return { motivo: e.message, r: null };
+    if (e instanceof ErrorFinanciero) return { r: null, motivoPago: e.message };
     throw e;
   }
 }
@@ -157,11 +162,18 @@ function obligacionesCliente(d: Awaited<ReturnType<typeof leerDeuda>>, operativa
   for (const x of creditos) {
     if (operativa < fechaCompra(x)) continue;
     const { r } = liquidarCredito(cl, x, operativa);
-    if (!r) continue; // Tiene una cuota en un listado sin pagar: esa cuota ya está arriba.
-    const proxima = x.cuota.find((q) => q.estado === 'PENDIENTE');
-    filas.push({ clienteId: cl.id, compraId: x.id, tipo: 'CREDITO', referencia: 'Cancelación del crédito', ticket: x.ticket,
-      vence: proxima ? deFechaBd(proxima.fecha_vencimiento) : operativa, vencido: false, diasMora: 0,
-      capital: r.saldo, interes: r.interes, mora: new Dec(0) });
+    if (!r) continue;
+    // Las cuotas ya listadas están arriba, con su listado. Aquí: cuotas vencidas sin listado y el resto del crédito.
+    for (const v of r.vencidas) {
+      filas.push({ clienteId: cl.id, compraId: x.id, tipo: 'CUOTA', referencia: `Cuota ${v.numero} sin listado`, ticket: x.ticket,
+        vence: v.fechaVencimiento, vencido: v.fechaVencimiento < operativa, diasMora: v.diasMora,
+        capital: v.capital, interes: v.interes, mora: v.mora });
+    }
+    if (r.items.length) {
+      const primera = x.cuota.find((q) => String(q.id) === r.items[0].ref)!;
+      filas.push({ clienteId: cl.id, compraId: x.id, tipo: 'CREDITO', referencia: `Cancelación desde la cuota ${primera.numero}`, ticket: x.ticket,
+        vence: deFechaBd(primera.fecha_vencimiento), vencido: false, diasMora: 0, capital: r.saldo, interes: r.interes, mora: new Dec(0) });
+    }
   }
   return filas;
 }
@@ -220,20 +232,30 @@ export class DeudaService {
       const inicio = fechaCompra(x);
       if (m.operativa < inicio) return null;
       const pendientes = x.cuota.filter((q) => q.estado === 'PENDIENTE');
-      const { motivo, r } = liquidarCredito(cl, x, m.operativa);
+      const { motivoPago, r } = liquidarCredito(cl, x, m.operativa);
+      const vencidas = r?.vencidas ?? [];
       return {
         id: aId(x.id), ticket: x.ticket, fechaCompra: inicio, numCuotas: x.num_cuotas, cuotasPendientes: pendientes.length,
         proximaCuota: pendientes[0] ? { numero: pendientes[0].numero, vence: deFechaBd(pendientes[0].fecha_vencimiento), monto: aSoles(pendientes[0].monto) } : null,
         sumaCuotasPendientes: aSoles(pendientes.reduce((s, q) => s.plus(aDecBd(q.monto)), new Dec(0))),
-        cancelacion: r ? { desde: r.desde, dias: r.dias, enGracia: r.enGracia, saldo: aSoles(r.saldo), interes: aSoles(r.interes), total: aSoles(r.total) } : null,
-        motivo, _total: r?.total ?? null, _saldo: r?.saldo ?? null, _interes: r?.interes ?? null,
+        cuotasVencidas: vencidas.map((v) => ({
+          numero: v.numero, vence: v.fechaVencimiento, diasMora: v.diasMora, capital: aSoles(v.capital),
+          interesAlVencimiento: aSoles(v.interesAlVencimiento), ajusteInteres: aSoles(v.ajusteInteres), interes: aSoles(v.interes),
+          mora: aSoles(v.mora), total: aSoles(v.totalALaFecha),
+        })),
+        cancelacion: r && r.items.length ? { desde: r.desde, dias: r.dias, enGracia: r.enGracia, saldo: aSoles(r.saldo), interes: aSoles(r.interes), total: aSoles(r.total) } : null,
+        cancelable: !motivoPago,
+        motivo: motivoPago, _r: r,
       };
     }).filter((x): x is NonNullable<typeof x> => x !== null);
 
     let capital = new Dec(0), interes = new Dec(0), mora = new Dec(0);
     for (const l of filasListados) if ('_a' in l && l._a) { capital = capital.plus(l._a.capital); interes = interes.plus(l._a.interes); mora = mora.plus(l._a.mora); }
     for (const x of filasCompras) { capital = capital.plus(x._a.capital); interes = interes.plus(x._a.interes); mora = mora.plus(x._a.mora); }
-    for (const x of filasCreditos) if (x._saldo && x._interes) { capital = capital.plus(x._saldo); interes = interes.plus(x._interes); }
+    for (const x of filasCreditos) if (x._r) {
+      for (const v of x._r.vencidas) { capital = capital.plus(v.capital); interes = interes.plus(v.interes); mora = mora.plus(v.mora); }
+      capital = capital.plus(x._r.saldo); interes = interes.plus(x._r.interes);
+    }
     const limpiar = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
     return {
       cliente: { id: aId(cl.id), nombre: `${cl.nombres} ${cl.apellidos}`, dni: cl.dni, moneda: cl.moneda },
@@ -265,7 +287,8 @@ export class DeudaService {
     });
     let obligaciones: Obligacion[] = [];
     for (const cl of clientes) obligaciones.push(...obligacionesCliente(await leerDeuda(bd, cl.id), m.operativa));
-    if (alcance === 'VENCIDO') obligaciones = obligaciones.filter((o) => o.vencido);
+    // Exigible a la fecha: lo vencido y lo que vence ese mismo día.
+    if (alcance === 'VENCIDO') obligaciones = obligaciones.filter((o) => o.vence <= m.operativa);
     const porId = new Map(clientes.map((x) => [x.id, x]));
     const detalles = await bd.compra_detalle.findMany({
       where: { compra_id: { in: [...new Set(obligaciones.map((o) => o.compraId))] } },
@@ -360,8 +383,8 @@ export class DeudaService {
           ajusteInteres: aSoles(q.ajusteInteres), interes: aSoles(q.interes) });
       }
       for (const x of elegidosCreditos as CompraConCuotas[]) {
-        const { motivo, r } = liquidarCredito(cl, x, operativa);
-        if (!r) throw new ErrorNegocio(409, 'CREDITO_NO_CANCELABLE', `${x.ticket}: ${motivo}`);
+        const { motivoPago, r } = liquidarCredito(cl, x, operativa);
+        if (!r || motivoPago) throw new ErrorNegocio(409, 'CREDITO_NO_CANCELABLE', `${x.ticket}: ${motivoPago}`);
         for (const it of r.items) {
           const q = x.cuota.find((z) => String(z.id) === it.ref)!;
           items.push({ tipo: 'CUOTA', compraId: null, cuotaId: q.id, fecha: deFechaBd(q.fecha_vencimiento),

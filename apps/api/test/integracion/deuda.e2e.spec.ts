@@ -98,12 +98,18 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
   const hoy = (await p.get(`/clientes/${cliente.id}/deuda`, tienda.token).expect(200)).body;
   expect(hoy.listados[0].liquidacion.lineas.total).toBe('57.09');
   expect(hoy.creditos[0].cancelacion).toBeNull();
+  // La cuota 2 venció el 30/11 y aún no tiene listado (no corrió el corte del 25/11): se debe completa con 1 día de atraso.
+  expect(hoy.creditos[0].cuotasVencidas).toEqual([expect.objectContaining({ numero: 2, diasMora: 1, interes: '1.23', mora: '0.02', total: '55.17' })]);
   // Deuda vencida de la tienda al 01/12: en general, por cliente y por producto.
   const vencida = (await p.get('/deuda', tienda.token).expect(200)).body;
-  expect(vencida.general[0]).toMatchObject({ capital: '52.74', interes: '3.66', mora: '0.69', total: '57.09' });
-  expect(vencida.porCliente).toEqual([expect.objectContaining({ clienteId: cliente.id, diasMora: 32, total: '57.09' })]);
-  expect(vencida.porProducto).toEqual([expect.objectContaining({ nombre: 'Producto de 105.50', compras: 1, total: '57.09' })]);
-  expect(vencida.obligaciones[0]).toMatchObject({ tipo: 'LISTADO', vence: '2026-10-30', vencido: true, ticket: compra.ticket });
+  expect(vencida.general[0]).toMatchObject({ capital: '106.66', interes: '4.89', mora: '0.71', total: '112.26' });
+  expect(vencida.porCliente).toEqual([expect.objectContaining({ clienteId: cliente.id, diasMora: 32, total: '112.26' })]);
+  expect(vencida.porProducto).toEqual([expect.objectContaining({ nombre: 'Producto de 105.50', compras: 1, total: '112.26' })]);
+  expect(vencida.obligaciones.map((o: { tipo: string; vence: string; total: string }) => [o.tipo, o.vence, o.total]))
+    .toEqual([['LISTADO', '2026-10-30', '57.09'], ['CUOTA', '2026-11-30', '55.17']]);
+  // Al 30/10, la cuota 1 cuesta exactamente 55.10: sin atraso no hay compensatorio adicional ni mora.
+  const alVencer = (await p.get('/deuda?fecha=2026-10-30&hora=12:00', tienda.token).expect(200)).body;
+  expect(alVencer.obligaciones).toEqual([expect.objectContaining({ tipo: 'LISTADO', interes: '2.36', mora: '0.00', total: '55.10' })]);
   const recibo = (await p.post(`/listados/${l.id}/pago`, tienda.token, { montoPagado: '57.09', medioPago: 'Efectivo' }).expect(201)).body;
   expect(recibo.imputacion).toEqual({ mora: '0.69', interes: '3.66', capital: '52.74' });
   const despues = (await p.get(`/compras/cuotas?clienteId=${cliente.id}`, tienda.token).expect(200)).body.items;

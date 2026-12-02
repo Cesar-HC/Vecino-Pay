@@ -577,7 +577,12 @@ export interface DeudaCliente {
   creditos: {
     id: string; ticket: string; fechaCompra: string; numCuotas: number | null; cuotasPendientes: number;
     proximaCuota: { numero: number; vence: string; monto: Monto } | null; sumaCuotasPendientes: Monto;
+    cuotasVencidas: {
+      numero: number; vence: string; diasMora: number; capital: Monto; interesAlVencimiento: Monto;
+      ajusteInteres: Monto; interes: Monto; mora: Monto; total: Monto;
+    }[];
     cancelacion: { desde: string; dias: number; enGracia: boolean; saldo: Monto; interes: Monto; total: Monto } | null;
+    cancelable: boolean;
     motivo: string | null;
   }[];
   totales: { capital: Monto; interes: Monto; mora: Monto; total: Monto };
@@ -617,7 +622,7 @@ export interface DeudaGeneral {
   porCliente: (ImportesDeuda & { clienteId: string; cliente: string; dni: string; moneda: Moneda; diasMora: number; obligaciones: number })[];
   porProducto: (ImportesDeuda & { codigo: string; nombre: string; moneda: Moneda; compras: number })[];
   obligaciones: (ImportesDeuda & {
-    clienteId: string; cliente: string; moneda: Moneda; tipo: 'LISTADO' | 'COMPRA' | 'CREDITO'; referencia: string;
+    clienteId: string; cliente: string; moneda: Moneda; tipo: 'LISTADO' | 'COMPRA' | 'CUOTA' | 'CREDITO'; referencia: string;
     ticket: string; compraId: string; vence: string; vencido: boolean; diasMora: number;
   })[];
 }

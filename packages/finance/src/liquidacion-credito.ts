@@ -90,41 +90,55 @@ export function liquidarCreditoAFecha(a: {
 }
 
 /**
- * Cancelación anticipada de un crédito en cuotas (pago antes de que sus cuotas se listen).
- * Se paga el saldo de capital al inicio del período en curso más el compensatorio de los días transcurridos:
- * T = Red(S·(1 + TEP)^(e/p)). Durante la gracia, el saldo es el precio a crédito P y e corre desde la compra.
- * Así quien adelanta paga solo los días que usó el crédito.
+ * Deuda de un crédito en cuotas a una fecha F, para las cuotas que aún no están en un listado.
+ * - Cuotas con vencimiento ≤ F: se deben completas. Cada una es R = A + I del cronograma, más el compensatorio de
+ *   R por los días de atraso y la mora sobre R (misma regla que en el listado), con días exactos del calendario.
+ * - Cuotas con vencimiento > F (cancelación anticipada): se paga el saldo de capital al inicio del período en curso
+ *   más el compensatorio de los días transcurridos, T = Red(S·(1 + TEP)^(e/p)). Durante la gracia, el saldo es el
+ *   precio a crédito P y e corre desde la compra. Así quien adelanta paga solo los días que usó el crédito.
  */
 export function cancelacionAnticipada(a: {
   montoLista: Entrada;
   fechaCompra: string;
   fechaPrimerPago: string;
-  cuotas: { ref: string; numero: number; fechaVencimiento: string; saldoInicial: Entrada; amortizacion: Entrada; pagada: boolean }[];
+  cuotas: {
+    ref: string; numero: number; fechaVencimiento: string; saldoInicial: Entrada; amortizacion: Entrada;
+    pagada: boolean; interes?: Entrada; listada?: boolean;
+  }[];
   tasa: Tasa;
+  tasaMora?: Tasa;
   fechaPago: string;
 }) {
-  const pendientes = [...a.cuotas].filter((q) => !q.pagada).sort((x, y) => x.numero - y.numero);
-  if (!pendientes.length) throw new ErrorFinanciero('ENTRADA_INVALIDA', 'El crédito ya no tiene cuotas pendientes.');
-  const k = pendientes[0];
+  if (diasEntre(a.fechaCompra, a.fechaPago) < 0) throw new ErrorFinanciero('FECHA_ORDEN', 'El pago no puede ser anterior a la compra.');
+  const pendientes = [...a.cuotas].filter((q) => !q.pagada && !q.listada).sort((x, y) => x.numero - y.numero);
+  const exigibles = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) >= 0);
+  const futuras = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) < 0);
+  const vencidas = exigibles.map((q) => {
+    const r = liquidarCreditoAFecha({
+      partidas: [{ ref: q.ref, capital: q.amortizacion, fechaInicio: q.fechaVencimiento, interesPactado: q.interes ?? '0' }],
+      tasa: a.tasa, tasaMora: a.tasaMora ?? { tep: '0', dias: 1 }, fechaVencimiento: q.fechaVencimiento, fechaPago: a.fechaPago,
+    });
+    return { ref: q.ref, numero: q.numero, fechaVencimiento: q.fechaVencimiento, ...r };
+  });
+  if (!futuras.length) {
+    return { vencidas, desde: a.fechaPago, dias: 0, saldo: new Dec(0), interes: new Dec(0), total: new Dec(0), enGracia: false, items: [] };
+  }
+  const k = futuras[0];
   const anterior = a.cuotas.find((q) => q.numero === k.numero - 1);
   const inicioPeriodo = anterior ? anterior.fechaVencimiento : a.fechaPrimerPago;
-  if (diasEntre(k.fechaVencimiento, a.fechaPago) > 0) {
-    throw new ErrorFinanciero('FECHA_ORDEN', `La cuota ${k.numero} ya venció: se paga con su listado, con compensatorio y mora.`);
-  }
   const enGracia = diasEntre(inicioPeriodo, a.fechaPago) < 0;
   const desde = enGracia ? a.fechaCompra : inicioPeriodo;
   const saldo = aDec(enGracia ? a.montoLista : k.saldoInicial);
   const dias = diasEntre(desde, a.fechaPago);
-  if (dias < 0) throw new ErrorFinanciero('FECHA_ORDEN', 'El pago no puede ser anterior a la compra.');
   const interes = interesCompra(saldo, a.tasa, dias);
-  // El saldo se reparte entre las cuotas pendientes según su amortización; el interés va en la primera.
-  const totalAmort = pendientes.reduce((s, q) => s.plus(aDec(q.amortizacion)), new Dec(0));
+  // El saldo se reparte entre las cuotas futuras según su amortización; el interés va en la primera.
+  const totalAmort = futuras.reduce((s, q) => s.plus(aDec(q.amortizacion)), new Dec(0));
   let restante = saldo;
-  const items = pendientes.map((q, i) => {
-    const ultima = i === pendientes.length - 1;
+  const items = futuras.map((q, i) => {
+    const ultima = i === futuras.length - 1;
     const parte = ultima ? restante : red(saldo.times(aDec(q.amortizacion)).div(totalAmort));
     restante = restante.minus(parte);
     return { ref: q.ref, numero: q.numero, capital: parte, interes: i === 0 ? interes : new Dec(0) };
   });
-  return { desde, dias, saldo, interes, total: saldo.plus(interes), enGracia, items };
+  return { vencidas, desde, dias, saldo, interes, total: saldo.plus(interes), enGracia, items };
 }

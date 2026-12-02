@@ -120,7 +120,7 @@ describe('Cancelación anticipada de un crédito en cuotas', () => {
   const plan = planDeCuotas({ p: '105.50', tasa: tea30, n: 2, fechaOperativa: '2026-09-15', fechaPago: '2026-09-30' });
   const cuotas = plan.filas.map((f, i) => ({
     ref: String(i + 1), numero: f.k, fechaVencimiento: f.vence, saldoInicial: f.saldoInicial,
-    amortizacion: f.amortizacion, pagada: false,
+    amortizacion: f.amortizacion, interes: f.interes, pagada: false,
   }));
   const base = { montoLista: '105.50', fechaCompra: '2026-09-15', fechaPrimerPago: '2026-09-30', cuotas, tasa: tea30 };
 
@@ -137,5 +137,21 @@ describe('Cancelación anticipada de un crédito en cuotas', () => {
     expect(r.saldo.toFixed(2)).toBe('106.66');
     expect(r.total.lt(110.2)).toBe(true);
     expect(r.items.reduce((s, i) => s + Number(i.capital), 0).toFixed(2)).toBe('106.66');
+  });
+
+  it('la cuota vencida sin listado se cobra completa con su atraso y el resto se cancela por adelantado', () => {
+    // Caso de Rosa (clase del 01/12): la cuota de 55.10 vence el 30/10; al 01/12 van 32 días (octubre tiene 31).
+    const r = cancelacionAnticipada({ ...base, tasaMora: tea15, fechaPago: '2026-11-15' });
+    expect(r.vencidas).toHaveLength(1);
+    expect(r.vencidas[0].diasMora).toBe(16);
+    expect(r.desde).toBe('2026-10-30');
+    expect(r.saldo.toFixed(2)).toBe('53.92');
+    const alVencer = cancelacionAnticipada({ ...base, tasaMora: tea15, fechaPago: '2026-10-30' });
+    expect(alVencer.vencidas[0].totalALaFecha.toFixed(2)).toBe('55.10');
+    expect(alVencer.vencidas[0].mora.toFixed(2)).toBe('0.00');
+    const tarde = cancelacionAnticipada({ ...base, tasaMora: tea15, fechaPago: '2026-12-01' });
+    expect(tarde.vencidas.map((v) => [v.diasMora, v.interes.toFixed(2), v.mora.toFixed(2), v.totalALaFecha.toFixed(2)]))
+      .toEqual([[32, '3.66', '0.69', '57.09'], [1, '1.23', '0.02', '55.17']]);
+    expect(tarde.total.toFixed(2)).toBe('0.00');
   });
 });

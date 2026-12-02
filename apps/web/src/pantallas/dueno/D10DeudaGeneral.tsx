@@ -7,7 +7,7 @@ import { formatearFecha, formatearMonto } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
 import { Campo, Cargando, Celda, claseEntrada, Dato, Insignia, PanelError, Tabla, Tarjeta, Vacio } from '../../ui/base';
 
-const TIPOS = { LISTADO: 'Listado emitido', COMPRA: 'Compra sin listado', CREDITO: 'Crédito en cuotas' } as const;
+const TIPOS = { LISTADO: 'Listado emitido', COMPRA: 'Compra sin listado', CUOTA: 'Cuota sin listado', CREDITO: 'Resto del crédito en cuotas' } as const;
 
 /**
  * "¿Cuánto me deben hoy?": la deuda de la tienda liquidada a una fecha, en general, por cliente y por producto.
@@ -39,7 +39,7 @@ export function D10DeudaGeneral() {
       <h1 className="text-2xl font-bold text-vecino-oscuro">Deuda a la fecha</h1>
       <p className="text-sm text-gray-600">
         Cuánto deben pagar los clientes si pagan en la fecha elegida. El interés compensatorio corre desde la compra hasta ese día;
-        el moratorio, solo desde el vencimiento. Para cobrar, entra al cliente o al listado.
+        el moratorio, solo desde el vencimiento. Los días se cuentan con el calendario real (octubre tiene 31, noviembre 30). Para cobrar, entra al cliente o al listado.
       </p>
       <Tarjeta titulo="¿A qué fecha?">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -49,10 +49,10 @@ export function D10DeudaGeneral() {
           <Campo etiqueta="Hora" ayuda="Hora de Lima. Después de las 17:00 cuenta como del día siguiente.">
             {(cid) => <input id={cid} type="time" step={60} className={claseEntrada} value={hora} onChange={(e) => setHora(e.target.value)} />}
           </Campo>
-          <Campo etiqueta="Qué incluir" ayuda="Vencido: lo que ya debió pagarse (exigible hoy). Todo: además lo que vence después y la cancelación de los créditos en cuotas.">
+          <Campo etiqueta="Qué incluir" ayuda="Exigible: lo vencido y lo que vence ese mismo día. Todo: además lo que vence después y la cancelación de los créditos en cuotas.">
             {(cid) => (
               <select id={cid} className={claseEntrada} value={alcance} onChange={(e) => setAlcance(e.target.value as 'VENCIDO' | 'TODO')}>
-                <option value="VENCIDO">Solo deuda vencida (exigible hoy)</option>
+                <option value="VENCIDO">Lo exigible a la fecha (vencido o vence ese día)</option>
                 <option value="TODO">Toda la deuda (cancelación total)</option>
               </select>
             )}
@@ -119,7 +119,7 @@ export function D10DeudaGeneral() {
                   <Celda>{o.ticket}</Celda>
                   <Celda>{TIPOS[o.tipo]}<p className="text-xs text-gray-500">{o.referencia}</p></Celda>
                   <Celda>{formatearFecha(o.vence)}</Celda>
-                  <Celda><Insignia estado={o.vencido ? 'VENCIDO' : 'PENDIENTE'} etiqueta={o.vencido ? 'VENCIDO' : 'POR VENCER'} /></Celda>
+                  <Celda><Insignia estado={o.vencido ? 'VENCIDO' : 'PENDIENTE'} etiqueta={o.vencido ? 'VENCIDO' : o.vence === d.fechaOperativa ? 'VENCE HOY' : 'POR VENCER'} /></Celda>
                   <Celda derecha>{o.diasMora}</Celda>
                   <Celda derecha>{m(o.capital, o.moneda)}</Celda>
                   <Celda derecha>{m(o.interes, o.moneda)}</Celda>

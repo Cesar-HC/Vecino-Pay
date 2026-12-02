@@ -47,7 +47,7 @@ export function D09DeudaCliente() {
     if (!d) return 0;
     return suma([
       ...d.compras.filter((c) => compras.includes(c.id)).map((c) => c.total),
-      ...d.creditos.filter((c) => creditos.includes(c.id) && c.cancelacion).map((c) => c.cancelacion!.total),
+      ...d.creditos.filter((c) => creditos.includes(c.id) && c.cancelacion && c.cancelable).map((c) => c.cancelacion!.total),
     ]);
   }, [d, compras, creditos]);
   useEffect(() => {
@@ -161,14 +161,37 @@ export function D09DeudaCliente() {
         )}
       </Tarjeta>
 
-      <Tarjeta titulo="3. Créditos en cuotas: cancelación anticipada">
+      {d.creditos.some((c) => c.cuotasVencidas.length > 0) && (
+        <Tarjeta titulo="3. Cuotas vencidas que aún no tienen listado">
+          <p className="mb-2 text-sm text-gray-600">
+            Se deben completas: cuota del cronograma + compensatorio de la cuota por los días de atraso + mora sobre la cuota, con días exactos del calendario.
+          </p>
+          <Tabla columnas={['Ticket', 'Cuota', 'Vence', 'Días de atraso', 'Capital', 'Interés del cronograma', 'Interés por atraso', 'Mora', 'Total a la fecha']}>
+            {d.creditos.flatMap((c) => c.cuotasVencidas.map((v) => (
+              <tr key={`${c.id}-${v.numero}`}>
+                <Celda><Link className="underline" to={`/dueno/cronogramas/${c.id}`}>{c.ticket}</Link></Celda>
+                <Celda derecha>{v.numero} de {c.numCuotas}</Celda>
+                <Celda>{formatearFecha(v.vence)}</Celda>
+                <Celda derecha>{v.diasMora}</Celda>
+                <Celda derecha>{m(v.capital)}</Celda>
+                <Celda derecha>{m(v.interesAlVencimiento)}</Celda>
+                <Celda derecha>{m(v.ajusteInteres)}</Celda>
+                <Celda derecha>{m(v.mora)}</Celda>
+                <Celda derecha><b>{m(v.total)}</b></Celda>
+              </tr>
+            )))}
+          </Tabla>
+        </Tarjeta>
+      )}
+
+      <Tarjeta titulo="4. Créditos en cuotas: cancelación anticipada de lo que aún no vence">
         {!d.creditos.length ? <p className="text-sm text-gray-600">No tiene créditos en cuotas pendientes.</p> : (
           <>
             <p className="mb-2 text-sm text-gray-600">Cancelar hoy = saldo de capital al inicio del período × (1 + TEP)<sup>días/{tc.dias}</sup>. Durante la gracia el saldo es el precio a crédito y los días corren desde la compra.</p>
             <Tabla columnas={['Cancelar', 'Ticket', 'Cuotas pendientes', 'Próxima cuota', 'Suma de cuotas', 'Saldo', 'Interés (días)', 'Total para cancelar']}>
               {d.creditos.map((c) => (
                 <tr key={c.id}>
-                  <Celda><input type="checkbox" aria-label={`Cancelar ${c.ticket}`} disabled={!c.cancelacion} checked={creditos.includes(c.id)} onChange={() => alternar(creditos, setCreditos, c.id)} /></Celda>
+                  <Celda><input type="checkbox" aria-label={`Cancelar ${c.ticket}`} disabled={!c.cancelable} checked={creditos.includes(c.id)} onChange={() => alternar(creditos, setCreditos, c.id)} /></Celda>
                   <Celda><Link className="underline" to={`/dueno/cronogramas/${c.id}`}>{c.ticket}</Link></Celda>
                   <Celda>{c.cuotasPendientes} de {c.numCuotas}</Celda>
                   <Celda>{c.proximaCuota ? `${c.proximaCuota.numero} · ${formatearFecha(c.proximaCuota.vence)} · ${m(c.proximaCuota.monto)}` : '—'}</Celda>
@@ -176,7 +199,7 @@ export function D09DeudaCliente() {
                   {c.cancelacion ? <>
                     <Celda derecha>{m(c.cancelacion.saldo)}{c.cancelacion.enGracia && <p className="text-xs text-gray-500">en gracia</p>}</Celda>
                     <Celda derecha>{m(c.cancelacion.interes)} ({c.cancelacion.dias})</Celda>
-                    <Celda derecha><b>{m(c.cancelacion.total)}</b></Celda>
+                    <Celda derecha><b>{m(c.cancelacion.total)}</b>{c.motivo && <p className="text-xs text-gray-500">{c.motivo}</p>}</Celda>
                   </> : <Celda colSpan={3}>{c.motivo}</Celda>}
                 </tr>
               ))}
