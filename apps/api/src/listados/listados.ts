@@ -223,7 +223,7 @@ export class ListadosService {
 
   private async seguimiento(c: ContextoDueno, f: FiltroListadosDto) {
     if (f.desde && f.hasta && f.desde > f.hasta) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha desde no puede ser posterior a hasta.');
-    const p = partesLima(this.reloj.ahora());
+    const p = f.hasta ? { fecha: f.hasta, hora: HORA_CORTE } : partesLima(this.reloj.ahora());
     const operativa = fechaOperativaLocal(p.fecha, p.hora);
     const bd = this.bd.enTienda(c.tiendaId);
     const where: Prisma.listado_pagoWhereInput = {

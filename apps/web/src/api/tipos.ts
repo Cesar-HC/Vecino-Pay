@@ -622,6 +622,7 @@ export interface DeudaGeneral {
   porProducto: (ImportesDeuda & { codigo: string; nombre: string; moneda: Moneda; compras: number })[];
   obligaciones: (ImportesDeuda & {
     clienteId: string; cliente: string; moneda: Moneda; tipo: 'LISTADO' | 'COMPRA' | 'CUOTA' | 'CREDITO'; referencia: string;
+    fechaCompra?: string | null; productos?: string[];
     ticket: string; compraId: string; vence: string; vencido: boolean; diasMora: number;
   })[];
 }

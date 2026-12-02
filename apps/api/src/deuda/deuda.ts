@@ -23,7 +23,7 @@ import { comprasParaSu } from '../clientes/clientes';
 import { calcularSu } from '../clientes/saldos';
 import { tasaCliente, tasaMoraCliente } from '../clientes/tasas-cliente';
 import { ErrorNegocio, noExiste } from '../comun/error-negocio';
-import { aId, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsMonto, Opcional, ParseIdPipe, Roles } from '../comun/utilidades';
+import { aId, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, IsMonto, Opcional, ParseIdPipe, Roles } from '../comun/utilidades';
 import { calcularLiquidacionListado, desgloseLiquidacion } from '../listados/liquidacion-listado';
 import { estadoEfectivo } from '../listados/listados';
 import { RELOJ, Reloj } from '../reloj/reloj';
@@ -34,6 +34,12 @@ export class DeudaFechaDto {
 }
 
 export class DeudaGeneralDto extends DeudaFechaDto {
+  @Opcional() @IsIdTexto() clienteId?: string;
+  @Opcional() @IsString() @MaxLength(120) texto?: string;
+  @Opcional() @IsFecha() desde?: string;
+  @Opcional() @IsFecha() hasta?: string;
+  @Opcional() @IsIn(['INICIO', 'VENCIMIENTO', 'PAGO']) tipoFecha?: string;
+  @Opcional() @IsIn(['EN_CURSO', 'VENCIDO', 'PAGADO']) estadoSeguimiento?: string;
   /** VENCIDO: solo lo que ya debió pagarse (exigible hoy). TODO: cancelar toda la deuda en esa fecha. */
   @Opcional() @IsIn(['VENCIDO', 'TODO']) alcance?: 'VENCIDO' | 'TODO';
 }
@@ -278,11 +284,12 @@ export class DeudaService {
    * TODO suma además lo que vence después y la cancelación de los créditos en cuotas.
    */
   async deudaGeneral(c: ContextoDueno, d: DeudaGeneralDto) {
+    if (d.desde && d.hasta && d.desde > d.hasta) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha desde no puede ser posterior a hasta.');
     const m = this.momento(d.fecha, d.hora);
     const alcance = d.alcance ?? 'VENCIDO';
     const bd = this.bd.enTienda(c.tiendaId);
     const clientes = await bd.cliente.findMany({
-      where: { OR: [{ listado_pago: { some: { estado: { not: 'PAGADO' } } } }, { compra: { some: { estado: 'PENDIENTE' } } }] },
+      where: { id: d.clienteId ? BigInt(d.clienteId) : undefined, OR: [{ listado_pago: { some: { estado: { not: 'PAGADO' } } } }, { compra: { some: { estado: 'PENDIENTE' } } }] },
       orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
     });
     let obligaciones: Obligacion[] = [];
@@ -292,7 +299,16 @@ export class DeudaService {
     const porId = new Map(clientes.map((x) => [x.id, x]));
     const detalles = await bd.compra_detalle.findMany({
       where: { compra_id: { in: [...new Set(obligaciones.map((o) => o.compraId))] } },
-      include: { producto: true }, orderBy: { id: 'asc' },
+      include: { producto: true, compra: true }, orderBy: { id: 'asc' },
+    });
+    obligaciones = obligaciones.filter(o => {
+      const cl = porId.get(o.clienteId)!;
+      if (d.texto && !`${cl.nombres} ${cl.apellidos} ${cl.dni}`.toLocaleLowerCase().includes(d.texto.toLocaleLowerCase().trim())) return false;
+      if (d.estadoSeguimiento === 'PAGADO' || d.tipoFecha === 'PAGO') return false;
+      if (d.estadoSeguimiento === 'VENCIDO' && !o.vencido) return false;
+      const compra = detalles.find(x => x.compra_id === o.compraId)?.compra;
+      const fecha = d.tipoFecha === 'INICIO' ? (compra ? fechaCompra(compra) : null) : o.vence;
+      return !!fecha && (!d.desde || fecha >= d.desde) && (!d.hasta || fecha <= d.hasta);
     });
 
     type Suma = { capital: Dec; interes: Dec; mora: Dec; obligaciones: number };
@@ -337,7 +353,10 @@ export class DeudaService {
       })).sort(porTotal),
       obligaciones: obligaciones.map((o) => {
         const cl = porId.get(o.clienteId)!;
+        const lineas = detalles.filter(x => x.compra_id === o.compraId);
         return {
+          fechaCompra: lineas.length ? fechaCompra(lineas[0].compra) : null,
+          productos: lineas.map(x => x.producto.nombre),
           clienteId: aId(o.clienteId), cliente: `${cl.nombres} ${cl.apellidos}`, moneda: cl.moneda, tipo: o.tipo, referencia: o.referencia,
           ticket: o.ticket, compraId: aId(o.compraId), vence: o.vence, vencido: o.vencido, diasMora: o.diasMora,
           capital: aSoles(o.capital), interes: aSoles(o.interes), mora: aSoles(o.mora), total: aSoles(o.capital.plus(o.interes).plus(o.mora)),

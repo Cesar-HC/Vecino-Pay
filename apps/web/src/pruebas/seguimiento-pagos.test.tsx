@@ -27,10 +27,16 @@ const ejemplo: SeguimientoPago = {
 };
 
 it('abre el procedimiento con datos, fracciones y exponentes MathML y aplica filtros', async () => {
+  const clientes = vi.spyOn(api, 'clientes').mockResolvedValue({ items: [{ id: '2', nombres: 'Luis', apellidos: 'Quispe', dni: '12345678' } as Awaited<ReturnType<typeof api.cliente>>], total: 1 });
   const consultar = vi.spyOn(api, 'seguimientoPagos').mockResolvedValue({ items: [ejemplo], total: 1 });
   const programadas = vi.spyOn(api, 'compras').mockResolvedValue({ items: [], total: 0 });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={queryClient}><MemoryRouter><SeguimientoPagos /></MemoryRouter></QueryClientProvider>);
+  await screen.findByRole('option', { name: /Luis Quispe/ });
+  await userEvent.selectOptions(screen.getByLabelText('Cliente'), '2');
+  await waitFor(() => expect(consultar).toHaveBeenLastCalledWith(expect.objectContaining({ clienteId: '2' })));
+  expect(screen.getByRole('button', { name: 'Desplegar deuda total y productos' })).toBeInTheDocument();
+  await waitFor(() => expect(programadas).toHaveBeenLastCalledWith(expect.objectContaining({ clienteId: '2' })));
   await userEvent.click(await screen.findByRole('button', { name: 'Ver procedimiento' }));
   const dialogo = screen.getByRole('dialog');
   expect(dialogo.querySelector('math')?.namespaceURI).toBe('http://www.w3.org/1998/Math/MathML');
@@ -44,6 +50,7 @@ it('abre el procedimiento con datos, fracciones y exponentes MathML y aplica fil
   await waitFor(() => expect(consultar).toHaveBeenLastCalledWith(expect.objectContaining({ texto: '12345678', estadoSeguimiento: 'PAGADO', pagina: 1 })));
   consultar.mockRestore();
   programadas.mockRestore();
+  clientes.mockRestore();
 });
 
 it('muestra compras confirmadas aunque todavía no tengan listado y enlaza el cronograma de cuotas', async () => {

@@ -30,7 +30,7 @@ Requisitos: PostgreSQL 17 activo, Node 22 o superior y el `.env` copiado de `.en
 
 Desde el 02/12/2026 la app no tiene reloj fijo: usa siempre la hora real de Lima, el corte corre solo a las 17:00:01 y,
 si la API estuvo apagada, se pone al día al arrancar. Los juegos de prueba están al 22/09/2026, así que con la fecha real
-sus listados ya aparecen vencidos y con mora. Para ver cualquier caso a otra fecha, elige la fecha en **Deuda a la fecha**,
+sus listados ya aparecen vencidos y con mora. Para ver cualquier caso a otra fecha, elige **Hasta** en **Seguimiento de pagos**,
 en la deuda del cliente o en **Pagos → Cobrar**. Las cifras exactas del informe al 22/09 las reproducen las pruebas
 automáticas (`npm run test:integracion` y `npm run test:e2e`).
 
