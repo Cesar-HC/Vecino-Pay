@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { compra, cuota, Prisma } from '@prisma/client';
 import {
@@ -14,6 +14,7 @@ import {
   interesCompra,
   Moneda,
   PartesLima,
+  partesLima,
   red,
   simularVentaEnCuotas,
   tem,
@@ -33,6 +34,7 @@ import { comprasParaSu } from '../clientes/clientes';
 import { calcularSu } from '../clientes/saldos';
 import { ErrorNegocio, noExiste } from '../comun/error-negocio';
 import { aId, aPorcentaje, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
+import { RELOJ, Reloj } from '../reloj/reloj';
 
 export class ItemCompraDto {
   @IsIdTexto() productoId: string;
@@ -59,6 +61,17 @@ export class FiltroComprasDto extends PaginaDto {
   @Opcional() @IsIdTexto() clienteId?: string;
   @Opcional() @IsIn(['PENDIENTE', 'PAGADA', 'ANULADA']) estado?: string;
   @Opcional() @IsIn(['FIN_MES', 'CUOTAS']) modalidad?: string;
+}
+
+export class FiltroCuotasDto extends PaginaDto {
+  @Opcional() @IsIdTexto() clienteId?: string;
+  @Opcional() @IsString() @MaxLength(120) texto?: string;
+  /** Rango de la fecha de vencimiento de la cuota. */
+  @Opcional() @IsFecha() desde?: string;
+  @Opcional() @IsFecha() hasta?: string;
+  @Opcional() @IsIn(['PENDIENTE', 'VENCIDA', 'PAGADA']) estado?: string;
+  /** Solo la próxima cuota por pagar de cada crédito. */
+  @Opcional() @IsIn(['SI']) proxima?: 'SI';
 }
 
 export function resolverFechaCompra(dto: Pick<CompraDto, 'fechaInicio' | 'horaCompra'>, actual: PartesLima): PartesLima {
@@ -195,7 +208,58 @@ function compraDto(c: compra & { cuota?: cuota[] }) {
 
 @Injectable()
 export class ComprasService {
-  constructor(private readonly bd: BdService) {}
+  constructor(
+    private readonly bd: BdService,
+    @Inject(RELOJ) private readonly reloj: Reloj,
+  ) {}
+
+  /**
+   * D05: todas las cuotas de las compras en cuotas, una fila por cuota, con vencimiento, saldo inicial,
+   * interés compensatorio, amortización, cuota, saldo final y estado. Vencida: pendiente con vencimiento
+   * anterior a la fecha operativa de hoy. Se filtra por cliente, por rango de vencimiento y por la próxima
+   * cuota por pagar de cada crédito.
+   */
+  async cuotas(c: ContextoDueno, f: FiltroCuotasDto) {
+    if (f.desde && f.hasta && f.desde > f.hasta) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha desde no puede ser posterior a hasta.');
+    const ahora = partesLima(this.reloj.ahora());
+    const hoy = fechaOperativaLocal(ahora.fecha, ahora.hora);
+    const compras = await this.bd.enTienda(c.tiendaId).compra.findMany({
+      where: {
+        modalidad: 'CUOTAS', estado: { not: 'ANULADA' },
+        cliente_id: f.clienteId ? BigInt(f.clienteId) : undefined,
+        ...(f.texto ? { cliente: { AND: f.texto.trim().split(/\s+/).map(texto => ({ OR: [
+          { nombres: { contains: texto, mode: 'insensitive' as const } },
+          { apellidos: { contains: texto, mode: 'insensitive' as const } }, { dni: { contains: texto } },
+        ] })) } } : {}),
+      },
+      orderBy: [{ fecha_hora: 'asc' }, { id: 'asc' }],
+      include: { cliente: true, cuota: { orderBy: { numero: 'asc' } } },
+    });
+    const filas = compras.flatMap((x) => {
+      const proxima = x.cuota.find((q) => q.estado === 'PENDIENTE');
+      return x.cuota.map((q) => {
+        const vence = deFechaBd(q.fecha_vencimiento);
+        const estado = q.estado === 'PAGADA' ? 'PAGADA' : vence < hoy ? 'VENCIDA' : 'PENDIENTE';
+        return {
+          compraId: aId(x.id), ticket: x.ticket, clienteId: aId(x.cliente_id),
+          cliente: `${x.cliente.nombres} ${x.cliente.apellidos}`, dni: x.cliente.dni, moneda: x.cliente.moneda,
+          numero: q.numero, numCuotas: x.num_cuotas, vence,
+          saldoInicial: aSoles(q.saldo_inicial), interes: aSoles(q.interes), amortizacion: aSoles(q.amortizacion),
+          monto: aSoles(q.monto), saldoFinal: aSoles(q.saldo_final), estado, esProxima: proxima?.id === q.id,
+        };
+      });
+    }).filter((q) => (!f.proxima || q.esProxima)
+      && (!f.estado || q.estado === f.estado)
+      && (!f.desde || q.vence >= f.desde) && (!f.hasta || q.vence <= f.hasta))
+      .sort((a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : a.numero - b.numero));
+    const { skip, take } = paginar(f);
+    const pagina = filas.slice(skip, skip + take);
+    const sumar = (k: 'interes' | 'amortizacion' | 'monto') => aSoles(filas.reduce((s, q) => s.plus(q[k]), new Dec(0)));
+    return {
+      items: pagina, total: filas.length, hoy,
+      totales: { interes: sumar('interes'), amortizacion: sumar('amortizacion'), monto: sumar('monto') },
+    };
+  }
 
   /** Lo que alimenta D04. No guarda ni audita; el rechazo por límite es un dato, no un error. */
   simular(c: ContextoDueno, dto: CompraDto) {
@@ -545,6 +609,12 @@ export class ComprasController {
   @Get()
   listar(@Ctx() c: ContextoDueno, @Query() f: FiltroComprasDto) {
     return this.s.listar(c, f);
+  }
+
+  /** Va antes de :id para que "cuotas" no se lea como un id. */
+  @Get('cuotas')
+  cuotas(@Ctx() c: ContextoDueno, @Query() f: FiltroCuotasDto) {
+    return this.s.cuotas(c, f);
   }
 
   @Get(':id')

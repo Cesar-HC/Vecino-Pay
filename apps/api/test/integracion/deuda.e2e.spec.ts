@@ -64,6 +64,16 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
   }).expect(201)).body;
   const cronograma = (await p.get(`/compras/${compra.id}/cronograma`, tienda.token).expect(200)).body;
   expect(cronograma.filas[0]).toMatchObject({ vence: '2026-10-30', monto: '55.10', interes: '2.36', amortizacion: '52.74' });
+  // D05: una fila por cuota, filtrable por cliente y por la próxima fecha de pago.
+  const todas = (await p.get(`/compras/cuotas?clienteId=${cliente.id}`, tienda.token).expect(200)).body;
+  expect(todas.items.map((q: { numero: number; vence: string; monto: string; estado: string }) => [q.numero, q.vence, q.monto, q.estado]))
+    .toEqual([[1, '2026-10-30', '55.10', 'PENDIENTE'], [2, '2026-11-30', '55.11', 'PENDIENTE']]);
+  expect(todas.items[0]).toMatchObject({ saldoInicial: '106.66', interes: '2.36', amortizacion: '52.74', saldoFinal: '53.92', esProxima: true });
+  expect(todas.totales).toEqual({ interes: '3.55', amortizacion: '106.66', monto: '110.21' });
+  const proxima = (await p.get(`/compras/cuotas?clienteId=${cliente.id}&proxima=SI&desde=2026-10-01&hasta=2026-10-31`, tienda.token).expect(200)).body;
+  expect(proxima.items).toHaveLength(1);
+  expect(proxima.items[0].numero).toBe(1);
+  await p.get('/compras/cuotas?desde=2026-11-01&hasta=2026-10-01', tienda.token).expect(400);
 
   // Antes de que se liste: cancelación anticipada el 15/10 = 106.66 × (1.30)^(15/360).
   p.reloj.fijar('2026-10-15T12:00:00');
@@ -86,4 +96,6 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
   expect(hoy.creditos[0].cancelacion).toBeNull();
   const recibo = (await p.post(`/listados/${l.id}/pago`, tienda.token, { montoPagado: '57.09', medioPago: 'Efectivo' }).expect(201)).body;
   expect(recibo.imputacion).toEqual({ mora: '0.69', interes: '3.66', capital: '52.74' });
+  const despues = (await p.get(`/compras/cuotas?clienteId=${cliente.id}`, tienda.token).expect(200)).body.items;
+  expect(despues.map((q: { estado: string; esProxima: boolean }) => [q.estado, q.esProxima])).toEqual([['PAGADA', false], ['VENCIDA', true]]);
 });

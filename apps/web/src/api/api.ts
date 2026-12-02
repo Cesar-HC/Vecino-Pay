@@ -7,6 +7,7 @@ import type {
   CompraEntrada,
   Cronograma,
   DeudaCliente,
+  ListaCuotas,
   EstadoRegistro,
   FilaAuditoria,
   Liquidacion,
@@ -99,6 +100,7 @@ export const api = {
   registrarCompra: (cuerpo: CompraEntrada) => pedir<Compra>('/compras', { metodo: 'POST', cuerpo }),
   compras: (p: Params = {}) => pedir<Lista<Compra>>(`/compras${consulta({ tamano: 200, ...p })}`),
   cronograma: (id: string) => pedir<Cronograma>(`/compras/${id}/cronograma`),
+  cuotas: (p: Params = {}) => pedir<ListaCuotas>(`/compras/cuotas${consulta({ tamano: 50, ...p })}`),
 
   listados: (p: Params = {}) =>
     pedir<Lista<ListadoResumen>>(`/listados${consulta({ tamano: 200, ...p })}`),

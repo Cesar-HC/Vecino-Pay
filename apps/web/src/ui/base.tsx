@@ -340,6 +340,7 @@ const COLORES: Record<string, string> = {
   PAGADO: 'bg-green-100 text-green-900',
   PAGADA: 'bg-green-100 text-green-900',
   VENCIDO: 'bg-red-100 text-red-900',
+  VENCIDA: 'bg-red-100 text-red-900',
   INACTIVO: 'bg-gray-200 text-gray-800',
   BAJA: 'bg-red-100 text-red-900',
 };

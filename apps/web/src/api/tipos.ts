@@ -589,3 +589,18 @@ export interface ReciboPagoAnticipado {
   imputacion: Imputacion;
   disponible: Monto;
 }
+
+/** D05: una fila por cuota de las compras en cuotas. */
+export interface FilaCuota {
+  compraId: string; ticket: string; clienteId: string; cliente: string; dni: string; moneda: Moneda;
+  numero: number; numCuotas: number | null; vence: string;
+  saldoInicial: Monto; interes: Monto; amortizacion: Monto; monto: Monto; saldoFinal: Monto;
+  estado: 'PENDIENTE' | 'VENCIDA' | 'PAGADA'; esProxima: boolean;
+}
+
+export interface ListaCuotas {
+  items: FilaCuota[];
+  total: number;
+  hoy: string;
+  totales: { interes: Monto; amortizacion: Monto; monto: Monto };
+}
