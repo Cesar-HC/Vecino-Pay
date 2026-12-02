@@ -2,7 +2,7 @@ import * as bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import { ClientesService } from '../../src/clientes/clientes';
 import { BdService } from '../../src/bd/bd.service';
-import { RelojFijo } from '../../src/reloj/reloj';
+import { RelojDePrueba } from '../apoyo/reloj-de-prueba';
 import { LUIS } from '../apoyo/app';
 
 it('crea la cuenta al registrar al cliente, sin generar código, y guarda solo el hash', async () => {
@@ -26,7 +26,7 @@ it('crea la cuenta al registrar al cliente, sin generar código, y guarda solo e
   };
   const servicio = new ClientesService(
     bd as unknown as BdService,
-    new RelojFijo('2026-09-22T10:00:00-05:00'),
+    new RelojDePrueba('2026-09-22T10:00:00-05:00'),
   );
   const resultado = await servicio.crear(
     { perfil: 'DUENO', usuarioId: 2n, tiendaId: 1n },

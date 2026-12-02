@@ -3,12 +3,12 @@ import { Prisma } from '@prisma/client';
 import { validarTopeBcrp, validarTopeAnual } from '../../src/clientes/topes-bcrp';
 import { ClientesService, ClientesController } from '../../src/clientes/clientes';
 import { BdService } from '../../src/bd/bd.service';
-import { RelojFijo } from '../../src/reloj/reloj';
+import { RelojDePrueba } from '../apoyo/reloj-de-prueba';
 import { LUIS } from '../apoyo/app';
 
 describe('topes BCRP', () => {
   it('la nota recalcula el límite por moneda, plazo y tipo de interés', () => {
-    const controlador = new ClientesController({} as ClientesService, new RelojFijo('2026-12-01T12:00:00-05:00'));
+    const controlador = new ClientesController({} as ClientesService, new RelojDePrueba('2026-12-01T12:00:00-05:00'));
     const tasa = { tipo: 'EFECTIVA' as const, valor: '1.10', plazo: 360 };
     expect(controlador.calcular({ tasa, moneda: 'PEN' })).toMatchObject({ bcrp: { excede: false } });
     expect(controlador.calcular({ tasa, moneda: 'USD' })).toMatchObject({ bcrp: { excede: true } });
@@ -34,7 +34,7 @@ describe('topes BCRP', () => {
   });
   it.each(['PEN', 'USD'] as const)('no crea la ficha ni la cuenta cuando se supera el tope en %s', async moneda => {
     const transaccionEnTienda = jest.fn();
-    const servicio = new ClientesService({ transaccionEnTienda } as unknown as BdService, new RelojFijo('2026-12-01T12:00:00-05:00'));
+    const servicio = new ClientesService({ transaccionEnTienda } as unknown as BdService, new RelojDePrueba('2026-12-01T12:00:00-05:00'));
     await expect(servicio.crear({ perfil: 'DUENO', usuarioId: 2n, tiendaId: 1n }, {
       ...LUIS('12345678'), moneda, tasa: { tipo: 'EFECTIVA', valor: '1.15', plazo: 360 },
     })).rejects.toThrow(/supera el tope/);
@@ -57,7 +57,7 @@ describe('topes BCRP', () => {
       },
     };
     const bd = { transaccionEnTienda: jest.fn().mockImplementation((_id, fn) => fn(trabajo)) };
-    const servicio = new ClientesService(bd as unknown as BdService, new RelojFijo('2026-12-01T12:00:00-05:00'));
+    const servicio = new ClientesService(bd as unknown as BdService, new RelojDePrueba('2026-12-01T12:00:00-05:00'));
     await expect(servicio.editar({ perfil: 'DUENO', usuarioId: 2n, tiendaId: 1n }, 1n, cambios)).rejects.toThrow(/supera el tope/);
     expect(update).not.toHaveBeenCalled();
   });

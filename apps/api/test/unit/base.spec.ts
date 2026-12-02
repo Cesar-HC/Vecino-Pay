@@ -8,7 +8,7 @@ import { aDecBd, aInstanteBd, dePartesBd } from '../../src/bd/conversiones';
 import { restriccionUnica } from '../../src/bd/errores-bd';
 import { leerEnv } from '../../src/config/cargar-env';
 import { cargarConfiguracion, ConfiguracionInvalida } from '../../src/config/configuracion';
-import { RelojFijo } from '../../src/reloj/reloj';
+import { RelojSistema } from '../../src/reloj/reloj';
 
 const URL_OK = 'postgresql://vecinopay_app:OtraClave99@127.0.0.1:5432/vecinopay?schema=public';
 const SECRETO = 'x'.repeat(40);
@@ -49,18 +49,9 @@ describe('configuración', () => {
     expect(problemas({ NODE_ENV: 'development', JWT_SECRET: 'a', DATABASE_URL: 'sqlserver://db;user=x;password=x' })).toHaveLength(1);
     expect(problemas({ NODE_ENV: 'development', JWT_SECRET: 'a', DATABASE_URL: 'esto no es una url' })).toHaveLength(1);
   });
-  it('desarrollo acepta el secreto por defecto y el reloj fijo', () => {
-    const c = cargarConfiguracion({
-      NODE_ENV: 'development',
-      JWT_SECRET: 'cambia-este-secreto',
-      DATABASE_URL: URL_OK,
-      RELOJ_FIJO: '2026-09-22T12:00:00-05:00',
-    });
-    expect(c.relojFijo).toBe('2026-09-22T12:00:00-05:00');
-  });
-  it('reloj fijo vacío activa la hora real; sin desplazamiento se rechaza', () => {
-    expect(cargarConfiguracion({ NODE_ENV: 'test', JWT_SECRET: 'a', DATABASE_URL: URL_OK, RELOJ_FIJO: '' }).relojFijo).toBeNull();
-    expect(problemas({ NODE_ENV: 'test', JWT_SECRET: 'a', DATABASE_URL: URL_OK, RELOJ_FIJO: '2026-09-22T12:00:00' })).toHaveLength(1);
+  it('desarrollo acepta el secreto por defecto', () => {
+    const c = cargarConfiguracion({ NODE_ENV: 'development', JWT_SECRET: 'cambia-este-secreto', DATABASE_URL: URL_OK });
+    expect(c.entorno).toBe('development');
   });
 });
 
@@ -72,11 +63,11 @@ describe('lectura de .env', () => {
 });
 
 describe('reloj', () => {
-  it('RelojFijo exige desplazamiento y siempre devuelve lo mismo', () => {
-    expect(() => new RelojFijo('2026-09-22T12:00:00')).toThrow();
-    const r = new RelojFijo('2026-09-22T12:00:00-05:00');
-    expect(r.ahora().toISOString()).toBe('2026-09-22T17:00:00.000Z');
-    expect(r.ahora()).toEqual(r.ahora());
+  it('la app usa siempre la hora real', () => {
+    const antes = Date.now();
+    const ahora = new RelojSistema().ahora().getTime();
+    expect(ahora).toBeGreaterThanOrEqual(antes);
+    expect(ahora - antes).toBeLessThan(1000);
   });
 });
 
