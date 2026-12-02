@@ -303,7 +303,8 @@ export class DeudaService {
     });
     obligaciones = obligaciones.filter(o => {
       const cl = porId.get(o.clienteId)!;
-      if (d.texto && !`${cl.nombres} ${cl.apellidos} ${cl.dni}`.toLocaleLowerCase().includes(d.texto.toLocaleLowerCase().trim())) return false;
+      if (d.texto && !d.texto.trim().toLocaleLowerCase().split(/\s+/).every(termino =>
+        [cl.nombres, cl.apellidos, cl.dni].some(valor => valor.toLocaleLowerCase().includes(termino)))) return false;
       if (d.estadoSeguimiento === 'PAGADO' || d.tipoFecha === 'PAGO') return false;
       if (d.estadoSeguimiento === 'VENCIDO' && !o.vencido) return false;
       const compra = detalles.find(x => x.compra_id === o.compraId)?.compra;

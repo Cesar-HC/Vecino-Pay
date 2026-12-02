@@ -237,6 +237,7 @@ export class ListadosService {
         f.estadoSeguimiento === 'EN_CURSO' ? { estado: { not: 'PAGADO' } } :
         f.estadoSeguimiento === 'VENCIDO' ? { estado: { not: 'PAGADO' }, fecha_pago: { lt: aFechaBd(operativa) } } : {}),
     };
+    if (f.tipoFecha === 'PAGO') where.fecha_pago_real = { not: null };
     if (f.desde || f.hasta) {
       const rango = { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lte: aFechaBd(f.hasta) } : {}) };
       const filtroFecha: Prisma.listado_pagoWhereInput = f.tipoFecha === 'PAGO' ? { fecha_pago_real: rango } :

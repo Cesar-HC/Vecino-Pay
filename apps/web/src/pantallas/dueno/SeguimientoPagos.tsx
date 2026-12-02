@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/api';
 import type { SeguimientoPago } from '../../api/tipos';
-import { formatearFecha, formatearMonto, formatearTasa, formatearTasaResumida } from '../../lib/formato';
+import { formatearMonto } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
-import { Boton, Campo, Cargando, Celda, claseEntrada, Insignia, Modal, PanelError, Tabla, Tarjeta, Vacio } from '../../ui/base';
+import { Boton, Campo, Cargando, claseEntrada, Modal, PanelError, Tarjeta, Vacio } from '../../ui/base';
 import { useEspera } from '../../ui/useEspera';
 import { ProcedimientoPago } from './ProcedimientoPago';
 
@@ -19,6 +19,7 @@ export function SeguimientoPagos() {
   const [texto, setTexto] = useState('');
   const [clienteId, setClienteId] = useState('');
   const [mostrarDeuda, setMostrarDeuda] = useState(false);
+  const [listadoId, setListadoId] = useState('');
   const [estado, setEstado] = useState('');
   const [tipoFecha, setTipoFecha] = useState('VENCIMIENTO');
   const [desde, setDesde] = useState('');
@@ -31,16 +32,17 @@ export function SeguimientoPagos() {
     queryFn: () => api.seguimientoPagos(filtros),
     refetchInterval: 60000,
   });
-  const cambiar = (accion: () => void) => { accion(); setPagina(1); };
+  const cambiar = (accion: () => void) => { accion(); setPagina(1); setListadoId(''); };
   const datos = consulta.data;
+  const listado = datos?.items.find(r => r.id === listadoId) ?? datos?.items[0];
   return <>
     <div><h1 className="text-2xl font-bold text-vecino-oscuro">Seguimiento de pagos</h1>
       <p className="mt-1 text-sm text-gray-600">Listados por cobrar y pagos finalizados. Los pendientes se calculan a la fecha «Hasta», a las 17:00 de Lima; si está vacía, a la fecha actual. Los finalizados conservan los importes pagados.</p>
     </div>
     <Tarjeta titulo="Filtrar pagos">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <SelectorCliente value={clienteId} onChange={id => cambiar(() => { setClienteId(id); setTexto('');  })} />
-        <Campo etiqueta="Cliente o DNI" ayuda="Busca por nombres, apellidos o documento.">{id => <input id={id} className={claseEntrada} value={texto} placeholder="Nombre, apellido o DNI" onChange={e => cambiar(() => { setTexto(e.target.value); setClienteId('');  })} />}</Campo>
+        <SelectorCliente value={clienteId} onChange={id => cambiar(() => { setClienteId(id);  })} />
+        <Campo etiqueta="Cliente o DNI" ayuda="Busca por nombres, apellidos o documento.">{id => <input id={id} className={claseEntrada} value={texto} placeholder="Nombre, apellido o DNI" onChange={e => cambiar(() => { setTexto(e.target.value);  })} />}</Campo>
         <Campo etiqueta="Estado" ayuda="Incluye listados por cobrar y pagos finalizados.">{id => <select id={id} className={claseEntrada} value={estado} onChange={e => cambiar(() => setEstado(e.target.value))}>
           <option value="">Todos</option><option value="EN_CURSO">En curso / sin pagar</option><option value="VENCIDO">Vencidos</option><option value="PAGADO">Finalizados</option>
         </select>}</Campo>
@@ -58,7 +60,16 @@ export function SeguimientoPagos() {
     />}
     <Tarjeta titulo="Deudas y pagos">
       <div className="mb-4 space-y-3">
-        <p className="text-sm text-gray-600">Selecciona un cliente en los filtros para ver sus deudas y pagos.</p>
+        <p className="text-sm text-gray-600">Consulta la deuda por productos y selecciona un listado para registrar su pago o ver el procedimiento.</p>
+        {datos && datos.items.length > 0 && <div className="flex flex-wrap items-end gap-3">
+          <Campo etiqueta="Listado para pago o procedimiento" ayuda="Elige el listado al que se aplican los botones.">{id => <select id={id} className={claseEntrada} value={listado?.id ?? ''} onChange={e => setListadoId(e.target.value)}>
+            {datos.items.map(r => <option key={r.id} value={r.id}>{r.cliente} · {r.numero} · {r.estado === 'PAGADO' ? 'Finalizado' : 'Por cobrar'} · {formatearMonto(r.total, r.moneda)}</option>)}
+          </select>}</Campo>
+          {listado && <div className="flex flex-wrap gap-2">
+            {listado.estado !== 'PAGADO' && <Link className="rounded-lg bg-vecino px-3 py-2 text-center font-semibold text-white hover:opacity-90" to={'/dueno/listados/' + listado.id + '/pago'}>Registrar pago</Link>}
+            <Boton variante="secundario" onClick={() => setSeleccion(listado)}>Ver procedimiento</Boton>
+          </div>}
+        </div>}
         {<Boton variante="secundario" aria-expanded={mostrarDeuda} onClick={() => setMostrarDeuda(v => !v)}>{mostrarDeuda ? 'Ocultar deuda por productos' : 'Desplegar deuda total y productos'}</Boton>}
         {mostrarDeuda && <DetalleDeudaCliente filtros={{ clienteId: filtros.clienteId, texto: filtros.texto || undefined, desde: filtros.desde, hasta: filtros.hasta, tipoFecha: filtros.tipoFecha, estadoSeguimiento: filtros.estadoSeguimiento }} />}
       </div>
@@ -66,38 +77,6 @@ export function SeguimientoPagos() {
       {consulta.isLoading && <Cargando />}
       {consulta.error && <PanelError error={consulta.error} reintentar={consulta.refetch} />}
       {datos && !datos.items.length && <Vacio texto="No hay pagos con los filtros seleccionados." />}
-      {datos && datos.items.length > 0 && <>
-        <Tabla columnas={['Listado / cliente', 'Estado', 'Capital', 'Tasa compensatoria', 'Tasa moratoria', 'Inicio', 'Vencimiento', 'Pago', 'Cálculo al', 'Días comp.', 'Días mora', 'Interés comp.', 'Mora', 'Deuda total / pagado', 'Acciones']}>
-          {datos.items.map(r => {
-            const tc = r.desglose?.tasasAplicadas?.compensatoria;
-            const tm = r.desglose?.tasasAplicadas?.moratoria;
-            const m = (x: string) => formatearMonto(x, r.moneda);
-            return <tr key={r.id}>
-              <Celda><span className="font-semibold">{r.cliente}</span><p className="text-xs text-gray-500">DNI {r.dni} · {r.numero}</p></Celda>
-              <Celda>
-                {r.estado === 'PAGADO' ? <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">Finalizado</span> : <Insignia estado={r.estado} />}
-                {r.diasMora > 0 && <p className={`mt-1 text-xs font-medium ${r.estado === 'PAGADO' ? 'text-gray-600' : 'text-red-700'}`}>
-                  {r.estado === 'PAGADO' ? 'Pagado con ' : ''}{r.diasMora} {r.diasMora === 1 ? 'día' : 'días'} de atraso
-                </p>}
-              </Celda>
-              <Celda derecha>{m(r.capital)}</Celda>
-              <Celda>{tc ? <>{tc.tipo === 'NOMINAL' ? 'Nominal' : 'Efectiva'} {formatearTasaResumida(tc.valor)}<p className="text-xs text-gray-500">Cada {tc.plazo} días</p></> : 'No registrada'}</Celda>
-              <Celda>{tm ? <>{tm.tipo === 'NOMINAL' ? 'Nominal' : 'Efectiva'} {formatearTasaResumida(tm.valor)}<p className="text-xs text-gray-500">Diaria equivalente {formatearTasa(tm.tasaDiaria)}</p></> : 'No registrada'}</Celda>
-              <Celda>{formatearFecha(r.fechaInicio)}</Celda><Celda>{formatearFecha(r.fechaVencimiento)}</Celda>
-              <Celda>{r.fechaPago ? formatearFecha(r.fechaPago) : 'Pendiente'}</Celda>
-              <Celda>{r.fechaCalculo ? formatearFecha(r.fechaCalculo) : '—'}</Celda>
-              <Celda derecha>{r.diasCompensatorios.join(', ')}</Celda><Celda derecha>{r.diasMora}</Celda>
-              <Celda derecha>{m(r.interes)}</Celda><Celda derecha>{m(r.mora)}</Celda>
-              <Celda derecha><strong>{m(r.total)}</strong></Celda>
-              <Celda><div className="flex min-w-36 flex-col items-stretch gap-2">
-                {r.estado !== 'PAGADO' && <Link className="rounded-lg bg-vecino px-3 py-2 text-center font-semibold text-white hover:opacity-90" to={`/dueno/listados/${r.id}/pago`}>Registrar pago</Link>}
-                <Boton variante="secundario" onClick={() => setSeleccion(r)}>Ver procedimiento</Boton>
-              </div></Celda>
-            </tr>;
-          })}
-        </Tabla>
-        <p className="mt-2 text-xs text-gray-500">Si un listado agrupa varias compras, los días compensatorios se muestran por compra; consulta el procedimiento para ver cada período. Los importes mantienen la moneda del cliente.</p>
-      </>}
       {datos && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <span>{datos.total} resultados · página {pagina}</span><div className="flex gap-2">
           <Boton variante="secundario" disabled={pagina === 1 || consulta.isFetching} onClick={() => setPagina(p => p - 1)}>Anterior</Boton>
