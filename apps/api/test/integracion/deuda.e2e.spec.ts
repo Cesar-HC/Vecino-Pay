@@ -63,7 +63,7 @@ it('cuota de 55.10 que vence el 30/10: pagada el 28/10 descuenta 2 días y el 01
     clienteId: cliente.id, modalidad: 'CUOTAS', numCuotas: 2, items: [{ productoId: await producto('105.50'), cantidad: '1' }],
   }).expect(201)).body;
   const cronograma = (await p.get(`/compras/${compra.id}/cronograma`, tienda.token).expect(200)).body;
-  expect(cronograma.filas[0]).toMatchObject({ vence: '2026-10-30', cuota: '55.10', interes: '2.36', amortizacion: '52.74' });
+  expect(cronograma.filas[0]).toMatchObject({ vence: '2026-10-30', monto: '55.10', interes: '2.36', amortizacion: '52.74' });
 
   // Antes de que se liste: cancelación anticipada el 15/10 = 106.66 × (1.30)^(15/360).
   p.reloj.fijar('2026-10-15T12:00:00');
