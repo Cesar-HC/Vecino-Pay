@@ -12,6 +12,7 @@ import { FiltroErrores } from './comun/error-negocio';
 import { ComprasController, ComprasService } from './compras/compras';
 import { cargarConfiguracion } from './config/configuracion';
 import { CorteService, CortesController } from './cortes/cortes';
+import { DeudaController, DeudaService } from './deuda/deuda';
 import { ListadosController, ListadosService } from './listados/listados';
 import { MiController, MiService } from './mi/mi';
 import { NegocioController, NegocioService } from './negocio/negocio';
@@ -46,6 +47,7 @@ import { SaludController } from './salud.controller';
     ComprasController,
     CortesController,
     ListadosController,
+    DeudaController,
     NegocioController,
     MiController,
   ],
@@ -57,6 +59,7 @@ import { SaludController } from './salud.controller';
     ComprasService,
     CorteService,
     ListadosService,
+    DeudaService,
     NegocioService,
     MiService,
     { provide: APP_GUARD, useClass: GuardAutenticacion },

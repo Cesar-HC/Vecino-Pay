@@ -42,7 +42,22 @@ export function desgloseLiquidacion(l: listado_pago & { cliente: cliente }, a: R
         },
       },
       imputacion: { mora: aSoles(a.mora), interes: aSoles(a.interes), capital: aSoles(a.capital) },
-      detalleCompensatorio: a.partidas.map(i => ({ esCuota: i.esCuota, interesCronograma: i.interesPactado === undefined ? undefined : aSoles(i.interesPactado), fechaInicio: i.fechaInicio, dias: i.dias, capital: aSoles(i.capital), interes: aSoles(i.interes) })),
+      // Las cuatro líneas de la deuda: capital, compensatorio al vencimiento, compensatorio por pagar antes o después, mora.
+      lineas: {
+        fechaVencimiento: deFechaBd(l.fecha_pago),
+        capital: aSoles(a.capital),
+        interesAlVencimiento: aSoles(a.interesAlVencimiento),
+        ajusteInteres: aSoles(a.ajusteInteres),
+        baseMora: aSoles(a.baseMora),
+        mora: aSoles(a.mora),
+        total: aSoles(a.totalALaFecha),
+      },
+      detalleCompensatorio: a.partidas.map(i => ({
+        esCuota: i.esCuota, interesCronograma: i.interesPactado === undefined ? undefined : aSoles(i.interesPactado),
+        fechaInicio: i.fechaInicio, dias: i.dias, diasAlVencimiento: i.diasAlVencimiento, diasAjuste: i.diasAjuste,
+        capital: aSoles(i.capital), baseMora: aSoles(i.baseMora), interesAlVencimiento: aSoles(i.interesAlVencimiento),
+        ajusteInteres: aSoles(i.ajusteInteres), interes: aSoles(i.interes),
+      })),
   };
 }
 

@@ -749,13 +749,21 @@ export function D03Ficha() {
             {data.nombres} {data.apellidos}
           </h1>
         </div>
-        <Boton
-          variante="peligro"
-          disabled={data.estado === 'INACTIVO'}
-          onClick={() => setBajar(true)}
-        >
-          Dar de baja
-        </Boton>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/dueno/clientes/${id}/deuda`}
+            className="min-h-10 rounded-lg bg-vecino px-4 py-2 text-sm font-semibold text-white hover:bg-vecino-oscuro"
+          >
+            Deuda a una fecha y pago anticipado
+          </Link>
+          <Boton
+            variante="peligro"
+            disabled={data.estado === 'INACTIVO'}
+            onClick={() => setBajar(true)}
+          >
+            Dar de baja
+          </Boton>
+        </div>
       </div>
       <Tarjeta>
         <dl className="grid gap-3 text-sm sm:grid-cols-4">

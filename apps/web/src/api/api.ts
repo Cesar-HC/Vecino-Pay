@@ -6,6 +6,7 @@ import type {
   Compra,
   CompraEntrada,
   Cronograma,
+  DeudaCliente,
   EstadoRegistro,
   FilaAuditoria,
   Liquidacion,
@@ -19,6 +20,7 @@ import type {
   MiResumen,
   Producto,
   ReciboPago,
+  ReciboPagoAnticipado,
   ResultadoCorte,
   ResumenNegocio,
   ResumenPlataforma,
@@ -108,6 +110,10 @@ export const api = {
   liquidacion: (id: string, fechaPago?: string, horaPago?: string) => pedir<Liquidacion>(`/listados/${id}/liquidacion${consulta({ fechaPago, horaPago })}`),
   pagar: (id: string, cuerpo: Cuerpo) =>
     pedir<ReciboPago>(`/listados/${id}/pago`, { metodo: 'POST', cuerpo }),
+  deudaCliente: (id: string, fecha?: string, hora?: string) =>
+    pedir<DeudaCliente>(`/clientes/${id}/deuda${consulta({ fecha, hora })}`),
+  pagoAnticipado: (id: string, cuerpo: Cuerpo) =>
+    pedir<ReciboPagoAnticipado>(`/clientes/${id}/pago-anticipado`, { metodo: 'POST', cuerpo }),
 
   activar: (cuerpo: ActivarEntrada) =>
     pedir<Sesion & { token: string }>('/auth/activar', { metodo: 'POST', cuerpo }),

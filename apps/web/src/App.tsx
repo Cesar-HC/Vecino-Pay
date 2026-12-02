@@ -13,6 +13,7 @@ import D04NuevaCompra from './pantallas/dueno/D04NuevaCompra';
 import { D05Detalle, D05Lista } from './pantallas/dueno/D05Cronograma';
 import { D06Detalle, D06Lista } from './pantallas/dueno/D06Listado';
 import { D07Lista, D07Pago } from './pantallas/dueno/D07Pago';
+import { D09DeudaCliente } from './pantallas/dueno/D09DeudaCliente';
 import D08Ayuda from './pantallas/dueno/D08Ayuda';
 import C02Activar from './pantallas/cliente/C02Activar';
 import C03InicioCliente from './pantallas/cliente/C03InicioCliente';
@@ -85,6 +86,7 @@ export default function App() {
                   <Route path="compras/nueva" element={<D04NuevaCompra />} />
                   <Route path="clientes" element={<D03Lista />} />
                   <Route path="clientes/:id" element={<D03Ficha />} />
+                  <Route path="clientes/:id/deuda" element={<D09DeudaCliente />} />
                   <Route path="listados" element={<D06Lista />} />
                   <Route path="listados/:id" element={<D06Detalle />} />
                   <Route path="pagos" element={<D07Lista />} />

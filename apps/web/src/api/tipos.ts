@@ -378,8 +378,23 @@ export interface Imputacion {
   capital: Monto;
 }
 
+export interface LineasDeuda {
+  fechaVencimiento: string;
+  capital: Monto;
+  interesAlVencimiento: Monto;
+  /** Positivo: compensatorio de los días posteriores al vencimiento. Negativo: descuento por pagar antes. */
+  ajusteInteres: Monto;
+  baseMora: Monto;
+  mora: Monto;
+  total: Monto;
+}
+
 export interface Liquidacion {
-  detalleCompensatorio?: { esCuota?: boolean; interesCronograma?: Monto; fechaInicio: string; dias: number; capital: Monto; interes: Monto }[];
+  detalleCompensatorio?: {
+    esCuota?: boolean; interesCronograma?: Monto; fechaInicio: string; dias: number; capital: Monto; interes: Monto;
+    diasAlVencimiento?: number; diasAjuste?: number; baseMora?: Monto; interesAlVencimiento?: Monto; ajusteInteres?: Monto;
+  }[];
+  lineas?: LineasDeuda;
   tasasAplicadas?: {
     compensatoria: { tipo: string; valor: Tasa; plazo: number; capitalizacion: number | null; tep: Tasa; dias: number };
     moratoria: { tipo: string; valor: Tasa; tasaDiaria: Tasa };
@@ -541,4 +556,36 @@ export interface ActivarEntrada {
 export interface CambiarClaveEntrada {
   actual: string;
   nueva: string;
+}
+
+/** Reporte de deuda de un cliente a una fecha: lo que paga si paga ese día. */
+export interface DeudaCliente {
+  cliente: { id: string; nombre: string; dni: string; moneda: Moneda };
+  fecha: string;
+  hora: string;
+  fechaOperativa: string;
+  tasas: NonNullable<Liquidacion['tasasAplicadas']>;
+  listados: {
+    id: string; numero: string; fechaCorte: string; fechaVencimiento: string; estado: string;
+    liquidacion: Omit<Liquidacion, 'disponibleDespues'> | null; motivo: string | null;
+  }[];
+  compras: {
+    id: string; ticket: string; fechaCompra: string; fechaVencimiento: string; capital: Monto;
+    diasAlVencimiento: number; interesAlVencimiento: Monto; dias: number; interes: Monto; ajusteInteres: Monto;
+    diasMora: number; mora: Monto; total: Monto;
+  }[];
+  creditos: {
+    id: string; ticket: string; fechaCompra: string; numCuotas: number | null; cuotasPendientes: number;
+    proximaCuota: { numero: number; vence: string; monto: Monto } | null; sumaCuotasPendientes: Monto;
+    cancelacion: { desde: string; dias: number; enGracia: boolean; saldo: Monto; interes: Monto; total: Monto } | null;
+    motivo: string | null;
+  }[];
+  totales: { capital: Monto; interes: Monto; mora: Monto; total: Monto };
+}
+
+export interface ReciboPagoAnticipado {
+  pago: { id: string; fecha: string; hora: string; monto: Monto; medioPago: string; numeroOperacion: string | null };
+  listado: { id: string; numero: string };
+  imputacion: Imputacion;
+  disponible: Monto;
 }

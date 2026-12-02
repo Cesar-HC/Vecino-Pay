@@ -342,7 +342,7 @@ export class ListadosService {
         total: calculada.total,
         interes: calculada.interes,
         capital: calculada.capital,
-        capitalParaMora: calculada.capital,
+        capitalParaMora: calculada.baseMora,
         tasaMora: tasaMoraCliente(l.cliente),
         fechaPago: deFechaBd(l.fecha_pago),
         fechaOperativaPago,
@@ -366,7 +366,7 @@ export class ListadosService {
           where: { id: item.id }, data: { dias: partida.dias, interes: partida.interes.toFixed(2), total: partida.total.toFixed(2) },
         });
         if (item?.tipo === 'CUOTA') await t.bd.listado_item.update({
-          where: { id: item.id }, data: { interes: partida.interes.toFixed(2), total: partida.total.toFixed(2) },
+          where: { id: item.id }, data: { dias: partida.dias, interes: partida.interes.toFixed(2), total: partida.total.toFixed(2) },
         });
       }
       const pago = await t.bd.pago.create({

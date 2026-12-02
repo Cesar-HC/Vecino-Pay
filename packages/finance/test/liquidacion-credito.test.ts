@@ -47,13 +47,15 @@ it('rechaza un pago anterior a la compra y redondea cada compra por separado', (
   expect(r.mora.toFixed(2)).toBe('1.36');
 });
 
-it('en cuotas mantiene el interés pactado y agrega intereses de atraso sin capitalizarlos', () => {
+it('en cuotas mantiene el interés pactado y la cuota completa gana compensatorio y mora por el atraso', () => {
   const r = liquidarCreditoAFecha({
     partidas: [{ ref: '1', capital: '100', fechaInicio: '2026-11-26', interesPactado: '3' }],
     tasa: { tep: '0.30', dias: 360 }, tasaMora: { tep: '0.001', dias: 1 },
     fechaVencimiento: '2026-11-26', fechaPago: '2026-11-28',
   });
+  // 103 × [(1.30)^(2/360) − 1] = 0.15; 103 × [(1.001)^2 − 1] = 0.21
   expect(r.interes.toFixed(2)).toBe('3.15');
-  expect(r.mora.toFixed(2)).toBe('0.20');
-  expect(r.totalALaFecha.toFixed(2)).toBe('103.35');
+  expect(r.baseMora.toFixed(2)).toBe('103.00');
+  expect(r.mora.toFixed(2)).toBe('0.21');
+  expect(r.totalALaFecha.toFixed(2)).toBe('103.36');
 });

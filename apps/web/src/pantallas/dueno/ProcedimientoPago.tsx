@@ -48,18 +48,25 @@ export function ProcedimientoPago({ pago: r }: { pago: SeguimientoPago }) {
             ...(i.esCuota ? [v('max'), parentesis(fila(txt(formatearFecha(q.fechaOperativaPago)), op('−'), txt(formatearFecha(i.fechaInicio)), op(','), n(0)))] :
               [txt(formatearFecha(q.fechaOperativaPago)), op('−'), txt(formatearFecha(i.fechaInicio))]),
             op('='), n(i.dias), txt(' días'))}</Ecuacion>
-          <Ecuacion etiqueta={`Interés compensatorio calculado ${indice + 1}`}>{fila(
-            sub('I', 'c'), op('='), ...(i.esCuota && i.interesCronograma ? [n(i.interesCronograma), op('+')] : []),
-            n(i.capital), op('×'), parentesis(fila(potencia(parentesis(fila(n(1), op('+'), n(tc.tep))), fraccion(n(i.dias), n(tc.dias))), op('−'), n(1))),
+          {i.esCuota && (i.diasAjuste ?? 0) < 0 ? <Ecuacion etiqueta={`Interés de la cuota pagada antes ${indice + 1}`}>{fila(
+            sub('I', 'c'), op('='), n(i.interesCronograma ?? '0'), op('−'), n(i.baseMora ?? i.capital), op('×'),
+            parentesis(fila(n(1), op('−'), potencia(parentesis(fila(n(1), op('+'), n(tc.tep))), fraccion(n(String(i.diasAjuste)), n(tc.dias))))),
             op('='), n(i.interes),
-          )}</Ecuacion>
+          )}</Ecuacion> : <Ecuacion etiqueta={`Interés compensatorio calculado ${indice + 1}`}>{fila(
+            sub('I', 'c'), op('='), ...(i.esCuota && i.interesCronograma ? [n(i.interesCronograma), op('+')] : []),
+            n(i.esCuota ? (i.baseMora ?? i.capital) : i.capital), op('×'), parentesis(fila(potencia(parentesis(fila(n(1), op('+'), n(tc.tep))), fraccion(n(i.dias), n(tc.dias))), op('−'), n(1))),
+            op('='), n(i.interes),
+          )}</Ecuacion>}
+          {!i.esCuota && i.interesAlVencimiento !== undefined && <p className="text-sm text-gray-600">
+            Hasta el vencimiento ({i.diasAlVencimiento} días): {m(i.interesAlVencimiento)} · {Number(i.ajusteInteres) < 0 ? 'descuento por pagar antes' : 'días posteriores al vencimiento'}: {m(i.ajusteInteres ?? '0')}
+          </p>}
         </div>)}
       </section>
       <section className="space-y-3">
-        <h3 className="text-base font-semibold">4. Interés moratorio sobre el capital</h3>
+        <h3 className="text-base font-semibold">4. Interés moratorio sobre lo vencido</h3>
         <Ecuacion etiqueta="Fórmula del interés moratorio">{fila(sub('I', 'm'), op('='), v('C'), op('×'), parentesis(fila(potencia(parentesis(fila(n(1), op('+'), sub('i', 'm,d'))), sub('d', 'm')), op('−'), n(1))))}</Ecuacion>
         <Ecuacion etiqueta="Días de mora calculados">{fila(sub('d', 'm'), op('='), v('max'), parentesis(fila(txt(formatearFecha(q.fechaOperativaPago)), op('−'), txt(formatearFecha(r.fechaVencimiento)), op(','), n(0))), op('='), n(r.diasMora), txt(' días'))}</Ecuacion>
-        <Ecuacion etiqueta="Interés moratorio calculado">{fila(sub('I', 'm'), op('='), n(r.capital), op('×'), parentesis(fila(potencia(parentesis(fila(n(1), op('+'), n(tm.tasaDiaria))), n(r.diasMora)), op('−'), n(1))), op('='), n(r.mora))}</Ecuacion>
+        <Ecuacion etiqueta="Interés moratorio calculado">{fila(sub('I', 'm'), op('='), n(q.lineas?.baseMora ?? r.capital), op('×'), parentesis(fila(potencia(parentesis(fila(n(1), op('+'), n(tm.tasaDiaria))), n(r.diasMora)), op('−'), n(1))), op('='), n(r.mora))}</Ecuacion>
       </section>
     </>}
     <section className="space-y-3">
