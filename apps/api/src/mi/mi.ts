@@ -22,13 +22,13 @@ import { aDecBd, deFechaBd, dePartesBd } from '../bd/conversiones';
 import { comprasParaSu } from '../clientes/clientes';
 import { calcularSu } from '../clientes/saldos';
 import { noExiste } from '../comun/error-negocio';
-import { aId, aPorcentaje, aSoles, aTasa, ContextoCliente, Ctx, ParseIdPipe, Roles } from '../comun/utilidades';
+import { aId, aSoles, aTasa, ContextoCliente, Ctx, ParseIdPipe, Roles } from '../comun/utilidades';
 import { detalleListado, listadoResumenDto } from '../listados/listados';
 import { RELOJ, Reloj } from '../reloj/reloj';
 
 type CompraSinListar = compra & { cuota: (cuota & { listado_item: listado_item[] })[]; listado_item: listado_item[] };
 
-/** Rutas del cliente. El id sale del contexto. Nunca devuelven VAN, contado, COK ni precio contado (RF09). */
+/** Rutas del cliente. El id sale del contexto. Nunca devuelven contado, COK ni precio contado (RF09). */
 @Injectable()
 export class MiService {
   constructor(
@@ -171,8 +171,6 @@ export class MiService {
         return {
           ticket: x.ticket,
           cuotaFija: x.cuota_fija ? aSoles(x.cuota_fija) : null,
-          tcea: x.tcea ? aTasa(x.tcea, 10) : null,
-          tceaPorcentaje: x.tcea ? aPorcentaje(x.tcea) : null,
           proximaCuota: proxima ? { numero: proxima.numero, vence: deFechaBd(proxima.fecha_vencimiento), monto: aSoles(proxima.monto) } : null,
           filas: filas.map((q) => ({
             numero: q.numero,

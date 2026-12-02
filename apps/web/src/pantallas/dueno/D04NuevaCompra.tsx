@@ -10,7 +10,6 @@ import {
   formatearFecha,
   formatearMonto,
   formatearPorcentajeApi,
-  formatearTasa,
 } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
 import {
@@ -337,7 +336,7 @@ export default function D04NuevaCompra() {
                   </Dato>
                   <Dato
                     etiqueta="Total al contado"
-                    ayuda="Lo que suma la compra al contado. Es la base del VAN de la tienda."
+                    ayuda="Lo que suma la compra al contado."
                   >
                     {m(s.montoContado)}
                   </Dato>
@@ -422,58 +421,13 @@ export default function D04NuevaCompra() {
                       >
                         {formatearFecha(s.cuotas.primeraCuota)}
                       </Dato>
-                      <div>
-                        <dt className="flex items-center text-xs text-gray-500">
-                          TCEA
-                          <Ayuda texto={T12.tceaVan} />
-                        </dt>
-                        <dd className="font-medium tabular-nums">
-                          {formatearPorcentajeApi(s.cuotas.tceaPorcentaje)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="flex items-center text-xs text-gray-500">
-                          VAN
-                          <Ayuda texto={T12.tceaVan} />
-                        </dt>
-                        <dd className="font-medium tabular-nums">{m(s.cuotas.van)}</dd>
-                      </div>
                     </dl>
-                    <div className="rounded-lg border border-gray-200 p-3 text-xs text-gray-700">
-                      <p className="mb-1 font-semibold">
-                        TCEA: tasa que iguala las cuotas con el precio contado
-                      </p>
-                      <p>
-                        {m(s.montoContado)} = Σ Cuota<sub>k</sub> / (1 + TIR)
-                        <sup>
-                          t<sub>k</sub>
-                        </sup>
-                        ; TIR diaria = {s.cuotas.tirDiaria}
-                      </p>
-                      <p>
-                        TCEA = (1 + TIR)<sup>360</sup> − 1 ={' '}
-                        {formatearPorcentajeApi(s.cuotas.tceaPorcentaje)}
-                      </p>
-                      <p className="mb-1 mt-2 font-semibold">
-                        VAN: con el COK de la tienda ({formatearTasa(s.cuotas.cokTea, 2)} TEA)
-                      </p>
-                      <p>
-                        VAN = Σ Cuota<sub>k</sub> / (1 + COK)
-                        <sup>
-                          t<sub>k</sub>/360
-                        </sup>{' '}
-                        − contado = {m(s.cuotas.sumaValorActual)} − {m(s.montoContado)} ={' '}
-                        {m(s.cuotas.van)}
-                      </p>
-                    </div>
-                    <Tabla columnas={['Cuota', 'Vence', 't', 'Monto', 'Valor actual']}>
+                    <Tabla columnas={['Cuota', 'Vence', 'Monto']}>
                       {s.cuotas.filas.map((f) => (
                         <tr key={f.numero}>
                           <Celda>{f.numero}</Celda>
                           <Celda>{formatearFecha(f.vence)}</Celda>
-                          <Celda derecha>{f.t}</Celda>
                           <Celda derecha>{m(f.monto)}</Celda>
-                          <Celda derecha>{m(f.valorActual as string)}</Celda>
                         </tr>
                       ))}
                     </Tabla>

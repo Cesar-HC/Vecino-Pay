@@ -6,6 +6,33 @@ const p = new Prueba();
 beforeAll(async () => { await p.iniciar(); p.reloj.fijar('2026-12-01T12:00:00'); });
 afterAll(() => p.cerrar());
 
+it('el detalle y el listado coinciden en cuotas pendientes, vencidas y pagadas', async () => {
+  p.reloj.fijar('2026-09-15T12:00:00');
+  const admin = await p.admin();
+  const tienda = await p.crearTienda('Estados del cronograma', admin, await p.rosa());
+  const cliente = (await p.post('/clientes', tienda.token, LUIS(dniUnico())).expect(201)).body;
+  const compra = (await p.post('/compras', tienda.token, {
+    clienteId: cliente.id, modalidad: 'CUOTAS', numCuotas: 2,
+    items: [{ productoId: tienda.productos.P012, cantidad: '1' }],
+  }).expect(201)).body;
+  const detalle = async () => (await p.get(`/compras/${compra.id}/cronograma`, tienda.token).expect(200)).body.filas;
+  const comprobar = async (esperados: string[]) => {
+    const filas = await detalle();
+    const listado = (await p.get(`/compras/cuotas?clienteId=${cliente.id}`, tienda.token).expect(200)).body.items;
+    expect(filas.map((f: { estado: string }) => f.estado)).toEqual(esperados);
+    expect(listado.map((f: { estado: string }) => f.estado)).toEqual(esperados);
+  };
+  const filas = await detalle();
+  p.reloj.fijar(`${filas[0].vence}T12:00:00`);
+  await comprobar(['PENDIENTE', 'PENDIENTE']);
+  p.reloj.fijar(`${filas[1].vence}T12:00:00`);
+  await comprobar(['VENCIDA', 'PENDIENTE']);
+  p.reloj.fijar('2027-01-01T12:00:00');
+  await comprobar(['VENCIDA', 'VENCIDA']);
+  await p.bd.cuota.updateMany({ where: { compra_id: BigInt(compra.id), numero: 1 }, data: { estado: 'PAGADA' } });
+  await comprobar(['PAGADA', 'VENCIDA']);
+});
+
 it('emite listados adicionales del mismo ciclo sin alterar ni duplicar los anteriores', async () => {
   p.reloj.fijar('2026-12-01T12:00:00');
   const admin = await p.admin();

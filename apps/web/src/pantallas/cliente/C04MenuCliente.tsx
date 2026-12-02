@@ -26,7 +26,7 @@ const DESTINOS: Destino[] = [
     ruta: '/m/cuotas',
     icono: '📅',
     titulo: 'Mis cuotas',
-    descripcion: 'Cronograma, TCEA y cuotas pendientes',
+    descripcion: 'Cronograma y cuotas pendientes',
   },
   {
     ruta: '/m/pagos',

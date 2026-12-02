@@ -116,7 +116,7 @@ una sola vez: repetirlo exige recargar las semillas con `npm run db:recrear -- -
 
 Abre http://localhost:8080/m/login (mejor con el ancho de un celular, 375 px). Luis entra con `45872316` y `Vecino#2026`: C03 muestra
 S/ 228.42, S/ 223.62 de capital, S/ 4.80 de interés y S/ 255.08 disponibles. María se activa en `/m/activar` con el DNI `40000002` y el código `MDR-7K2Q`:
-C06 muestra las cuotas S/ 93.25, S/ 93.25 y S/ 93.26 y la TCEA de 77.35 % (calculada sobre el precio contado).
+C06 muestra las cuotas S/ 93.25, S/ 93.25 y S/ 93.26.
 
 ## Pruebas de navegador y guía de la demo
 
@@ -153,4 +153,8 @@ Esto debe quedar declarado en la sección 9 del informe.
 
 ### Convención mensual vigente (2026-12-01)
 
-Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma, TCEA y VAN. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.
+Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.
+
+### Actualizar una instalación existente
+
+Ejecuta `npm run db:actualizar-alcance` antes de iniciar la API actualizada. El cambio conserva compras, cuotas y pagos y adapta las columnas y restricciones al alcance vigente.

@@ -28,16 +28,10 @@ test.describe('Juego 2: María Huamán, compra en cuotas', () => {
     await expect(sim).toContainText(/Interés de gracia\s*\??\s*S\/ 3\.27/);
     await expect(sim).toContainText(/Cuota \(R\)\s*\??\s*S\/ 93\.25/);
     await expect(sim).toContainText(/Última cuota\s*\??\s*S\/ 93\.26/);
-    await expect(sim).toContainText(/TCEA\s*\??\s*77\.35 %/);
-    await expect(sim).toContainText('TIR diaria = 0.0015927361');
-    await expect(sim).toContainText(/VAN\s*\??\s*S\/ 20\.01/);
-    // Valores actuales de la tabla del simulador: 91.33 + 89.91 + 88.56 = 269.81.
-    for (const va of ['S/ 91.33', 'S/ 89.91', 'S/ 88.56', 'S/ 269.81'])
-      await expect(sim).toContainText(va);
     // No se confirma: T-000284 ya existe en las semillas y duplicaría el juego.
   });
 
-  test('D05: el cronograma de T-000284 reproduce la Tabla 19 y el flujo de caja la Tabla 20', async ({
+  test('D05: el cronograma de T-000284 reproduce la Tabla 19', async ({
     page,
   }) => {
     await fijarReloj(RELOJ_INICIAL);
@@ -63,9 +57,6 @@ test.describe('Juego 2: María Huamán, compra en cuotas', () => {
     }
     await expect(cuerpo).toContainText(/Totales\s*S\/ 18\.69\s*S\/ 261\.07\s*S\/ 279\.76/);
     await expect(cuerpo).toContainText(/Intereses totales\s*\??\s*S\/ 21\.96/);
-    await expect(cuerpo).toContainText(/TCEA\s*\??\s*77\.35 %/);
-    await expect(cuerpo).toContainText(/Suma de los valores actuales de las cuotas\s*S\/ 269\.81/);
-    await expect(cuerpo).toContainText(/VAN\s*S\/ 20\.01/);
   });
 
   test('C02: María activa su cuenta con el código MDR-7K2Q y entra a su inicio', async ({
@@ -83,7 +74,7 @@ test.describe('Juego 2: María Huamán, compra en cuotas', () => {
     await expect(page.getByText('Hola, María')).toBeVisible();
   });
 
-  test('C06 y C03 de María: cuotas 93.25, 93.25 y 93.26, TCEA 77.35 % y 11 días de gracia', async ({
+  test('C06 y C03 de María: cuotas 93.25, 93.25 y 93.26 y 11 días de gracia', async ({
     page,
   }) => {
     await entrarCliente(page, '40000002');
@@ -91,7 +82,6 @@ test.describe('Juego 2: María Huamán, compra en cuotas', () => {
     await page.goto('/m/cuotas');
     const cuerpo = page.locator('main');
     await expect(cuerpo).toContainText('Compra T-000284 · 3 cuotas');
-    await expect(cuerpo).toContainText('TCEA: 77.35 %');
     await expect(cuerpo).toContainText('S/ 93.26');
     await expect(page.getByText('S/ 93.25')).toHaveCount(3); // cuota mensual + cuotas 1 y 2
     await expect(cuerpo).toContainText('¿Por qué 11 días de gracia?');

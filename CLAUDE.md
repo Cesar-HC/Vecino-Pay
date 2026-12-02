@@ -60,4 +60,4 @@ Todo lo demás (nombres, estructura interna, librerías menores, refactors, esti
 
 ### Convención mensual vigente (2026-12-01)
 
-Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma, TCEA y VAN. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.
+Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.

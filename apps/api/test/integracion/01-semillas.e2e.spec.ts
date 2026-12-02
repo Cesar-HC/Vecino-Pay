@@ -34,7 +34,6 @@ describe('estado sembrado', () => {
       cobroProximo: { fecha: '2026-09-26', total: '228.42' },
       interesesDelCiclo: '4.80',
       carteraEnMora: '0.00',
-      vanAcumulado: '20.01',
     });
     expect(pen.usoLimite.map((u: { usoPorcentaje: string }) => u.usoPorcentaje)).toEqual(['49.0', '43.0']);
     expect(pen.cobrosPorFecha[0]).toEqual({ fecha: '2026-09-26', total: '228.42' });
@@ -144,7 +143,7 @@ describe('estado sembrado', () => {
   it('C06 de María: cuotas y explicación', async () => {
     const maria = await p.login('40000002', 'Maria#2026', 'CLIENTE');
     const [c] = (await p.get('/mi/cuotas', maria).expect(200)).body.compras;
-    expect(c).toMatchObject({ cuotaFija: '93.25', tceaPorcentaje: '77.35' });
+    expect(c).toMatchObject({ cuotaFija: '93.25' });
     expect(c.proximaCuota.vence).toBe('2026-10-26');
     // C03 sin listado emitido: la próxima cuota, proyectada.
     const resumen = (await p.get('/mi/resumen', maria).expect(200)).body;

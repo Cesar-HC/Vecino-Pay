@@ -2,24 +2,19 @@
 import {
   capitalCapitalizado,
   cuotaFrancesa,
-  ErrorFinanciero,
   factorDeDias,
-  indicadoresVenta,
   listadoDePago,
   liquidarAFecha,
   planDeCuotas,
   registrarPago,
   simularVentaEnCuotas,
-  tirDiaria,
 } from '../src';
 import { f2, fN, VARIANTES_TASA } from './apoyo';
 
 const COMPRA = { p: '257.80', n: 3, fechaOperativa: '2026-09-15', fechaPago: '2026-09-26' };
-const COK = '0.20';
 
 describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
   const plan = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, tasa: t.tasaMaria });
-  const flujos = plan.filas.map((f) => ({ monto: f.cuota, t: f.t }));
 
   describe('Tabla 18: variables intermedias', () => {
     it('g = 11 y factor de gracia 1.0126937', () => {
@@ -125,27 +120,6 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
       expect(f2(plan.interesGracia)).toBe('3.27');
       expect(f2(plan.interesesTotales)).toBe('21.96');
     });
-    it('TIR diaria 0.0015927361 y TCEA 77.35 % sobre el precio contado', () => {
-      const r = indicadoresVenta({ p: '257.80', pContado: '249.80', flujos, cok: COK });
-      expect(fN(r.tirDiaria, 10)).toBe('0.0015927361');
-      expect(fN(r.tcea, 10)).toBe('0.7734536375');
-      expect(fN(r.tcea.times(100), 2)).toBe('77.35');
-    });
-    it('VAN 20.01 con COK 20 %', () => {
-      expect(f2(indicadoresVenta({ p: '257.80', pContado: '249.80', flujos, cok: COK }).van)).toBe(
-        '20.01',
-      );
-    });
-    it('la TCEA y el VAN usan el contado: sin sobreprecio la TCEA queda en 51.09 %', () => {
-      const conContadoIgual = indicadoresVenta({
-        p: '257.80',
-        pContado: '257.80',
-        flujos,
-        cok: COK,
-      });
-      expect(fN(conContadoIgual.tcea.times(100), 2)).toBe('51.09');
-      expect(f2(conContadoIgual.van)).toBe('12.01');
-    });
     it('mora de la cuota 2 el 30/11: 4 días, 0.12, total 93.37', () => {
       const r = liquidarAFecha({
         total: '93.25',
@@ -178,22 +152,19 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
   });
 
   describe('Simulador de D04 (Figura 23)', () => {
-    it('reproduce ciclo, cuota, TCEA y VAN', () => {
+    it('reproduce ciclo y cuota', () => {
       const s = simularVentaEnCuotas({ convencion: 'REAL_360',
         p: '257.80',
         pContado: '249.80',
         tasa: t.tasaMaria,
         n: 3,
         maxMeses: 3,
-        cok: COK,
         fechaOperativa: '2026-09-15',
         diaCorte: 20,
         diaPago: 26,
       });
       expect(s.ciclo.fechaPago).toBe('2026-09-26');
       expect(f2(s.plan.cuotaFija)).toBe('93.25');
-      expect(fN(s.indicadores.tcea.times(100), 2)).toBe('77.35');
-      expect(f2(s.indicadores.van)).toBe('20.01');
     });
     it('rechaza más cuotas que el máximo pactado', () => {
       expect(() =>
@@ -203,7 +174,6 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
           tasa: t.tasaMaria,
           n: 4,
           maxMeses: 3,
-          cok: COK,
           fechaOperativa: '2026-09-15',
           diaCorte: 20,
           diaPago: 26,
@@ -245,14 +215,5 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
     it('capitalCapitalizado usa los días de gracia', () => {
       expect(f2(capitalCapitalizado('257.80', t.tasaMaria, 0))).toBe('257.80');
     });
-  });
-});
-
-describe('TirDiaria (Figura 39): casos sin raíz', () => {
-  it('cuotas que suman menos que el monto', () => {
-    expect(() => tirDiaria('100.00', [{ monto: '50.00', t: 30 }])).toThrow(ErrorFinanciero);
-  });
-  it('tasa diaria mayor que 1 %', () => {
-    expect(() => tirDiaria('100.00', [{ monto: '500.00', t: 30 }])).toThrow('entre 0 % y 1 %');
   });
 });

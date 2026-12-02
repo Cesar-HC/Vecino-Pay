@@ -49,7 +49,7 @@ describe('Las semillas coinciden con el motor', () => {
     expect(literal('ted_maria')).toBe(tedMaria);
     expect(literal('tedm_maria')).toBe(ted({ tipo: 'EFECTIVA', valor: '0.12', plazo: 360 }));
   });
-  it('TEM y TCEA de la compra en cuotas, y su VAN', () => {
+  it('TEM y cronograma de la compra en cuotas', () => {
     expect(literal('tem_maria')).toBe(cuantizarTasa(tem(tasaDeUnDia(tedMaria))).toFixed(15));
     const s = simularVentaEnCuotas({ convencion: 'REAL_360',
       p: '257.80',
@@ -57,14 +57,12 @@ describe('Las semillas coinciden con el motor', () => {
       tasa: tasaDelPeriodo({ tipo: 'NOMINAL', valor: '0.42', plazo: 360, capitalizacion: 30 }),
       n: 3,
       maxMeses: 3,
-      cok: '0.20',
       fechaOperativa: '2026-09-15',
       diaCorte: 20,
       diaPago: 26,
     });
-    expect(literal('tcea_maria')).toBe(cuantizarTasa(s.indicadores.tcea, 10).toFixed(10));
     expect(sql).toContain(
-      `3, ${s.plan.g}, ${s.plan.capitalCapitalizado.toFixed(2)}, tem_maria, ${s.plan.cuotaFija.toFixed(2)}, tcea_maria, ${s.indicadores.van.toFixed(2)}`,
+      `3, ${s.plan.g}, ${s.plan.capitalCapitalizado.toFixed(2)}, tem_maria, ${s.plan.cuotaFija.toFixed(2)}`,
     );
     for (const f of s.plan.filas) {
       const importes = [f.interes, f.amortizacion, f.cuota].map(monto).join(', ');

@@ -144,36 +144,6 @@ export const TEMAS: Tema[] = [
     },
   },
   {
-    id: 'tcea-van',
-    titulo: 'TCEA y VAN',
-    explicacion:
-      'La TCEA es el costo anual real para el cliente: la TIR que iguala sus cuotas con el precio contado, que es lo que en verdad recibe. Así el sobreprecio base al crédito también cuenta como costo del crédito. El VAN es lo que gana la tienda frente a cobrar al contado, descontando con su COK.',
-    formulas: [
-      'Pc = Σ Cuota k / (1 + TIR)^tk',
-      'TCEA = (1 + TIR)^360 − 1',
-      'VAN = Σ Cuota k / (1 + COK)^(tk/360) − contado',
-    ],
-    leyenda: [
-      ['Pc', 'precio contado de la compra, que es lo que el cliente recibe en realidad'],
-      ['Cuota k', 'importe de la cuota k'],
-      ['tk', 'gracia real + 30 × k días financieros'],
-      ['TIR', 'tasa interna de retorno diaria'],
-      ['COK', 'costo de oportunidad del capital de la tienda, anual'],
-      ['contado', 'lo que la tienda recibiría si cobrara al contado'],
-    ],
-    caso: {
-      titulo: 'La venta a María',
-      pasos: [
-        'Cuotas 93.18, 93.18 y 93.20 en tk = 41, 71 y 101 días.',
-        'La TIR que iguala las cuotas con el contado de 249.80 es 0.0015972881.',
-        'TCEA = (1 + TIR)^360 − 1 = 77.64 %, frente a una TEA pactada de 51.11 %: la diferencia es el sobreprecio de 8.00.',
-        'Con COK de 20 %: 93.18 / (1.20)^(41/360) = 91.27.',
-        'Valores actuales: 91.27, 89.89 y 88.55; su suma sin redondear da 269.71.',
-        'VAN = 269.71 − 249.80 = 19.91.',
-      ],
-    },
-  },
-  {
     id: 'descontada',
     titulo: 'Tasa descontada',
     explicacion:

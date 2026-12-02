@@ -1,21 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cerrarSesion, entrarCliente, entrarDueno } from '../ayudas/sesion';
+import { cerrarSesion, entrarCliente } from '../ayudas/sesion';
 
-// RF09: el cliente nunca ve el VAN, el COK ni el precio al contado, ni en pantalla ni en las respuestas de la API.
+// RF09: el cliente nunca ve el COK ni el precio al contado, ni en pantalla ni en las respuestas de la API.
 test.describe.configure({ mode: 'serial' });
 
 const PANTALLAS = ['/m', '/m/menu', '/m/listado', '/m/cuotas', '/m/pagos', '/m/perfil', '/m/ayuda'];
 // Cifras que solo conoce la tienda (Tabla 20 y precio contado del juego 2).
 const CIFRAS_DE_LA_TIENDA = ['249.80', '269.81', '20.01'];
 const CLAVES_PROHIBIDAS = [
-  'van',
   'cok',
   'coktea',
   'montocontado',
   'preciocontado',
   'flujo',
-  'tir',
-  'tirdiaria',
 ];
 
 const TITULOS: Record<string, RegExp> = {
@@ -72,10 +69,9 @@ for (const [nombre, dni] of [
   ['Luis', '45872316'],
   ['María', '40000002'],
 ] as const) {
-  test(`RF09: ${nombre} no ve VAN, COK ni precio contado en C03 a C09`, async ({ page }) => {
+  test(`RF09: ${nombre} no ve COK ni precio contado en C03 a C09`, async ({ page }) => {
     const { textos, respuestas } = await recorrer(page, dni);
     for (const [ruta, texto] of Object.entries(textos)) {
-      expect(texto, `${ruta} no debe nombrar el VAN`).not.toMatch(/\bVAN\b/);
       expect(texto, `${ruta} no debe nombrar el COK`).not.toMatch(/\bCOK\b/);
       expect(texto, `${ruta} no debe hablar del precio al contado`).not.toMatch(/contado/i);
       for (const cifra of CIFRAS_DE_LA_TIENDA)
@@ -95,15 +91,6 @@ for (const [nombre, dni] of [
   });
 }
 
-test('espejo positivo: Rosa sí ve el VAN y el precio contado en D05', async ({ page }) => {
-  // Evita un falso verde: si D05 dejara de mostrarlos, la prueba anterior no probaría nada.
-  await entrarDueno(page, 'rosa@vecinopay.test');
-  await page.goto('/dueno/cronogramas');
-  await page.getByText('T-000284').first().click();
-  await expect(page.locator('main')).toContainText(/VAN\s*S\/ 20\.01/);
-  await expect(page.locator('main')).toContainText('S/ 249.80');
-  await expect(page.locator('main')).toContainText('S/ 269.81');
-});
 
 test('Luis no entra a las pantallas del dueño ni a la API de la tienda', async ({ page }) => {
   await entrarCliente(page, '45872316');

@@ -246,7 +246,7 @@ function Formulario({ tienda, alTerminar }: { tienda: Tienda | null; alTerminar:
       )}
       <Campo
         etiqueta="COK de la tienda (TEA, %)"
-        ayuda="Costo de oportunidad del capital: lo que la tienda ganaría con su dinero en otro uso. Se usa para el VAN. Por defecto, 20 %."
+        ayuda="Costo de oportunidad del capital: lo que la tienda ganaría con su dinero en otro uso. Por defecto, 20 %."
         error={errors.cok?.message}
       >
         {(id) => (

@@ -94,12 +94,9 @@ describe('paso 0: Prisma sobre PostgreSQL', () => {
         capital_capitalizado: '261.07',
         tem: '0.034999999999986',
         cuota_fija: '93.25',
-        tcea: '0.5108647287',
-        van: '20.01',
       },
     });
     const leida = await prisma.compra.findUniqueOrThrow({ where: { id: compra.id } });
-    expect(leida.tcea?.toFixed()).toBe('0.5108647287');
     expect(leida.tem?.toFixed()).toBe('0.034999999999986');
   });
 

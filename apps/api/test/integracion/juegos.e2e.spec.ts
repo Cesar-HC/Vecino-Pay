@@ -245,14 +245,8 @@ describe('Juego 2 (T18 a T20, T22)', () => {
       interesGracia: '3.27',
       cuotaFija: '93.18',
       ultimaCuota: '93.20',
-      tceaPorcentaje: '77.64',
-      van: '19.91',
-      tirDiaria: '0.0015972881',
-      cokTea: '0.200000000',
-      sumaValorActual: '269.71',
     });
     expect(s.cuotas.filas.map((f: { t: number }) => f.t)).toEqual([41, 71, 101]);
-    expect(s.cuotas.filas.map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.27', '89.89', '88.55']);
     expect(s.lineas).toHaveLength(2);
     expect(s.limite).toMatchObject({ aceptada: true, limite: '600.00', su: '0.00', usoActualPorcentaje: '0.0', usoConCompraPorcentaje: '43.0' });
     expect(await p.bd.compra.count()).toBe(compras);
@@ -271,16 +265,10 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     expect(k.filas.map((f: { saldoInicial: string }) => f.saldoInicial)).toEqual(['261.07', '177.03', '90.05']);
     expect(k.filas.map((f: { interes: string }) => f.interes)).toEqual(['9.14', '6.20', '3.15']);
     expect(k.filas.map((f: { amortizacion: string }) => f.amortizacion)).toEqual(['84.04', '86.98', '90.05']);
-    expect(k.flujoCaja.filas[0].flujo).toBe('-249.80');
-    expect(k.flujoCaja.filas.slice(1).map((f: { t: number }) => f.t)).toEqual([41, 71, 101]);
-    expect(k.flujoCaja.cokTea).toBe('0.200000000');
     expect(k.compra.moneda).toBe('PEN');
     expect(k.compra.clienteId).toBe(maria);
+    expect(k.resumen.interesesTotales).toBe('21.76');
     expect(k.totales).toEqual({ interes: '18.49', amortizacion: '261.07', monto: '279.56' });
-    expect(k.resumen).toMatchObject({ interesesTotales: '21.76', tirDiaria: '0.0015972881', tceaPorcentaje: '77.64', van: '19.91' });
-    expect(k.flujoCaja.filas.slice(1).map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.27', '89.89', '88.55']);
-    expect(k.flujoCaja.sumaValorActual).toBe('269.71');
-    expect(k.flujoCaja.cokVigenteCoincide).toBe(true);
   });
 
   it('deuda a la fecha por HTTP: 261.07 antes de vencer y 270.48 al 28/10 (la cuota vencida completa gana compensatorio y mora)', async () => {

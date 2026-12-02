@@ -2,71 +2,26 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api/api';
-import type { Cronograma, Moneda } from '../../api/tipos';
+import type { Moneda } from '../../api/tipos';
 import {
   formatearFecha,
   formatearFechaHora,
   formatearMonto,
-  formatearPorcentajeApi,
-  formatearTasa,
 } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
 import {
-  Ayuda,
   Boton,
   Campo,
   Cargando,
   claseEntrada,
   Celda,
   Dato,
-  Franja,
   Insignia,
   PanelError,
   Tabla,
   Tarjeta,
   Vacio,
 } from '../../ui/base';
-
-/** El total sale de la API, que suma los valores actuales antes de redondear. */
-export function FlujoCaja({ flujo, moneda }: { flujo: Cronograma['flujoCaja']; moneda: Moneda }) {
-  const m = (x: string) => formatearMonto(x, moneda);
-  return (
-    <>
-      <p className="mb-2 text-sm text-gray-600">
-        Valor actual al COK de la tienda: {formatearTasa(flujo.cokTea, 2)} TEA.
-        <Ayuda texto="Cada cuota traída al día de la compra con el COK: cuota / (1 + COK)^(t/360). Ejemplo: 93.18 en el día 41 vale 91.27." />
-      </p>
-      <Tabla
-        columnas={['Momento', 'Día', 'Flujo', 'Valor actual']}
-        pie={
-          <>
-            <tr>
-              <Celda colSpan={3}>Suma de los valores actuales de las cuotas</Celda>
-              <Celda derecha>{m(flujo.sumaValorActual)}</Celda>
-            </tr>
-            <tr>
-              <Celda colSpan={3}>VAN</Celda>
-              <Celda derecha>{m(flujo.van)}</Celda>
-            </tr>
-          </>
-        }
-      >
-        {flujo.filas.map((f) => (
-          <tr key={f.momento}>
-            <Celda>{f.momento === 0 ? 'Entrega al contado' : `Cuota ${f.momento}`}</Celda>
-            <Celda derecha>{f.t}</Celda>
-            <Celda derecha>{m(f.flujo)}</Celda>
-            <Celda derecha>{m(f.valorActual)}</Celda>
-          </tr>
-        ))}
-      </Tabla>
-      <p className="mt-2 text-xs text-gray-500">
-        La suma se acumula sin redondear y se redondea al final; por eso puede diferir en un céntimo
-        de sumar las filas.
-      </p>
-    </>
-  );
-}
 
 export function D05Lista() {
   const { sesion } = useSesion();
@@ -240,15 +195,6 @@ export function D05Detalle() {
           >
             {m(data.resumen.cuotaFija)}
           </Dato>
-          <Dato etiqueta="TCEA" ayuda="Costo anual real para el cliente, sobre el precio contado. Ejemplo: 77.64 %.">
-            {formatearPorcentajeApi(data.resumen.tceaPorcentaje)}
-          </Dato>
-          <Dato
-            etiqueta="TIR diaria"
-            ayuda="Tasa diaria que iguala las cuotas con el precio contado. Ejemplo: 0.0015972881."
-          >
-            {data.resumen.tirDiaria}
-          </Dato>
         </dl>
       </Tarjeta>
       <Tarjeta titulo="Cronograma">
@@ -292,16 +238,6 @@ export function D05Detalle() {
           Interés = Red(saldo inicial × [(1 + TEP)^(días/p) − 1]). {data.resumen.convencionCuotas === 'MES_30' ? 'Cada cuota mensual usa 30 días financieros; la gracia y el atraso usan días reales.' : 'Este cronograma conserva la convención de días reales con la que fue registrado.'}
           Amortización = cuota − interés. Saldo final = saldo inicial − amortización. La última cuota es el saldo pendiente más su interés, para terminar con saldo cero.
         </p>
-      </Tarjeta>
-      <Tarjeta titulo="Flujo de caja de la tienda">
-        {!data.flujoCaja.cokVigenteCoincide && (
-          <div className="mb-2">
-            <Franja tipo="aviso">
-              El COK de la tienda cambió después de esta venta. La TCEA y el VAN son los guardados.
-            </Franja>
-          </div>
-        )}
-        <FlujoCaja flujo={data.flujoCaja} moneda={moneda} />
       </Tarjeta>
     </>
   );

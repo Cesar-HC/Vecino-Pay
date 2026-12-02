@@ -118,7 +118,6 @@ export class NegocioService {
         cobroProximo: proximo ? { fecha: proximo[0], total: aSoles(proximo[1]) } : null,
         interesesDelCiclo: aSoles(interesesDelCiclo),
         carteraEnMora: aSoles(carteraEnMora),
-        vanAcumulado: aSoles(cs.reduce<Dec>((s, x) => (x.van ? s.plus(aDecBd(x.van)) : s), cero())),
         ventasPorSemana: orden(ventasPorSemana).map(([semana, monto]) => ({ semana, monto: aSoles(monto) })),
         ventasPorModalidad: orden(ventasPorModalidad).map(([modalidad, monto]) => ({ modalidad, monto: aSoles(monto) })),
         cobrosPorFecha: orden(cobros).map(([fecha, total]) => ({ fecha, total: aSoles(total) })),

@@ -48,8 +48,7 @@ BEGIN
     ('disponible María',     342.20, (SELECT MAX(cl.limite_credito) - SUM(c.monto_lista) FROM compra c JOIN cliente cl ON cl.id = c.cliente_id WHERE c.cliente_id = v_maria AND c.estado = 'PENDIENTE')),
     ('cobro próximo',        228.42, (SELECT SUM(total) FROM listado_pago WHERE tienda_id = v_tienda AND estado = 'EMITIDO')),
     ('intereses del ciclo',    4.80, (SELECT SUM(total_interes) FROM listado_pago WHERE tienda_id = v_tienda AND estado = 'EMITIDO')),
-    ('cartera en mora',        0.00, (SELECT COALESCE(SUM(total), 0) FROM listado_pago WHERE tienda_id = v_tienda AND estado = 'VENCIDO')),
-    ('VAN acumulado',         20.01, (SELECT SUM(van) FROM compra WHERE tienda_id = v_tienda AND modalidad = 'CUOTAS'));
+    ('cartera en mora',        0.00, (SELECT COALESCE(SUM(total), 0) FROM listado_pago WHERE tienda_id = v_tienda AND estado = 'VENCIDO'));
 
   -- Tablas 16, 19 y 20.
   INSERT INTO chequeo VALUES

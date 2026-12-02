@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { consulta, ErrorApi, pedir } from '../api/cliente';
-import type { Cronograma, ListadoDetalle } from '../api/tipos';
+import type { ListadoDetalle } from '../api/tipos';
 import { TEMAS, textoDelTema } from '../contenido/formulas';
 import { porcentajeATantoPorUno, tantoPorUnoAPorcentaje } from '../lib/entrada';
 import {
@@ -15,7 +15,6 @@ import {
   tasaConEtiqueta,
 } from '../lib/formato';
 import { enlaceWhatsApp, mensajeListado } from '../lib/whatsapp';
-import { FlujoCaja } from '../pantallas/dueno/D05Cronograma';
 import { TablaListado } from '../pantallas/dueno/TablaListado';
 import { Insignia } from '../ui/base';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -223,24 +222,6 @@ describe('cliente de la API', () => {
 });
 
 describe('la web no suma cifras', () => {
-  it('flujo de caja: las filas suman 269.80 y muestra 269.81 de la API', () => {
-    const flujo: Cronograma['flujoCaja'] = {
-      cokTea: '0.200000000',
-      filas: [
-        { momento: 0, t: 0, flujo: '-249.80', valorActual: '-249.80' },
-        { momento: 1, t: 41, flujo: '93.18', valorActual: '91.33' },
-        { momento: 2, t: 72, flujo: '93.18', valorActual: '89.91' },
-        { momento: 3, t: 102, flujo: '93.26', valorActual: '88.56' },
-      ],
-      sumaValorActual: '269.81',
-      van: '19.91',
-      cokVigenteCoincide: true,
-    };
-    render(<FlujoCaja flujo={flujo} moneda="PEN" />);
-    expect(screen.getByText('S/ 269.81')).toBeInTheDocument();
-    expect(screen.queryByText('S/ 269.80')).not.toBeInTheDocument();
-    expect(screen.getByText('S/ 19.91')).toBeInTheDocument();
-  });
 
   it('listado: el total es el de la API aunque las filas sumen otra cosa; asterisco y detalle', () => {
     render(<TablaListado listado={LISTADO} />);
@@ -296,8 +277,8 @@ describe('ayuda y fórmulas', () => {
     }
   });
 
-  it('tiene los 8 temas y las cifras del informe', () => {
-    expect(TEMAS).toHaveLength(8);
+  it('tiene los 7 temas del alcance vigente y sus cifras', () => {
+    expect(TEMAS).toHaveLength(7);
     const texto = TEMAS.map(textoDelTema).join(' ');
     for (const cifra of [
       '51.1068657',
@@ -308,9 +289,6 @@ describe('ayuda y fórmulas', () => {
       '228.42',
       '93.20',
       '261.07',
-      '77.64',
-      '19.91',
-      '0.0015972881',
       '1.0268129',
       '226.07',
       '2.35',

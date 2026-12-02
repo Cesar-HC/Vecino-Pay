@@ -17,7 +17,7 @@ function textoDias(dias: number): string {
   return `Faltan ${dias} d`;
 }
 
-/** C03: lo que el cliente debe, cuándo y cuánto crédito le queda. Nunca muestra VAN ni COK (RF09). */
+/** C03: lo que el cliente debe, cuándo y cuánto crédito le queda. Nunca muestra COK (RF09). */
 export default function C03InicioCliente() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['mi-resumen'],

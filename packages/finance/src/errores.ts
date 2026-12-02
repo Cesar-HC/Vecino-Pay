@@ -17,8 +17,7 @@ export type CodigoError =
   | 'PRECIO_LISTA'
   | 'MODALIDAD'
   | 'FECHA_ORDEN'
-  | 'MONTO'
-  | 'TIR_SIN_RAIZ';
+  | 'MONTO';
 
 /** Entrada inválida: el mensaje explica en español la regla que no se cumple. */
 export class ErrorFinanciero extends Error {

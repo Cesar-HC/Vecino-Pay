@@ -213,13 +213,13 @@ describe('aislamiento entre tiendas', () => {
     await p.get(`/mi/listados/${listadoA}`, luis).expect(404);
   });
 
-  it('las rutas del cliente no revelan VAN, contado, COK ni precio contado', async () => {
+  it('las rutas del cliente no revelan contado, COK ni precio contado', async () => {
     const luis = await p.login('45872316', 'Vecino#2026', 'CLIENTE');
     const lista = (await p.get('/mi/listados', luis).expect(200)).body.items;
     const rutas = ['/mi/resumen', '/mi/listados', `/mi/listados/${lista[0].id}`, '/mi/cuotas', '/mi/pagos', '/mi/perfil', '/mi/ayuda/ejemplo'];
     for (const ruta of rutas) {
       const texto = JSON.stringify((await p.get(ruta, luis).expect(200)).body);
-      for (const campo of ['"van"', 'montoContado', 'monto_contado', 'cokTea', 'cok_tea', 'precioContado', 'precio_contado', 'compraId']) expect(texto).not.toContain(campo);
+      for (const campo of ['montoContado', 'monto_contado', 'cokTea', 'cok_tea', 'precioContado', 'precio_contado', 'compraId']) expect(texto).not.toContain(campo);
     }
   });
 
@@ -324,7 +324,7 @@ describe('auditoría de cada mutación', () => {
 });
 
 describe('cliente con cuotas y compras por listar', () => {
-  const PROHIBIDOS = ['"van"', 'montoContado', 'monto_contado', 'cokTea', 'cok_tea', 'precioContado', 'precio_contado', 'subtotalContado', 'tirDiaria', 'sumaValorActual', 'valorActual', 'compraId'];
+  const PROHIBIDOS = ['montoContado', 'monto_contado', 'cokTea', 'cok_tea', 'precioContado', 'precio_contado', 'subtotalContado', 'compraId'];
   const ingresar = (dni: string, clave: string) => p.login(dni, clave, 'CLIENTE');
 
   it('/mi/* no revela datos de la tienda, con un listado de cuota emitido', async () => {

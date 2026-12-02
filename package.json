@@ -32,7 +32,8 @@
     "test:e2e:ui": "playwright test --ui",
     "start:api": "npm run build:finance && npm run build -w apps/api && npm run start -w apps/api",
     "start:web": "npm run build -w apps/web && npm run preview -w apps/web",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "db:actualizar-alcance": "node scripts/actualizar-alcance.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",

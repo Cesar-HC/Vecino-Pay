@@ -95,7 +95,6 @@ export interface ResumenMoneda {
   cobroProximo: { fecha: string; total: Monto } | null;
   interesesDelCiclo: Monto;
   carteraEnMora: Monto;
-  vanAcumulado: Monto;
   ventasPorSemana: { semana: string; monto: Monto }[];
   ventasPorModalidad: { modalidad: string; monto: Monto }[];
   cobrosPorFecha: { fecha: string; total: Monto }[];
@@ -180,7 +179,6 @@ export interface FilaCuota {
   vence: string;
   diasPeriodo: number;
   t?: number;
-  valorActual?: Monto;
   saldoInicial: Monto;
   interes: Monto;
   amortizacion: Monto;
@@ -223,12 +221,6 @@ export interface Simulacion {
     cuotaFija: Monto;
     ultimaCuota: Monto;
     primeraCuota: string;
-    tcea: Tasa;
-    tceaPorcentaje: string;
-    van: Monto;
-    tirDiaria: string;
-    cokTea: Tasa;
-    sumaValorActual: Monto;
     filas: FilaCuota[];
   };
 }
@@ -260,9 +252,7 @@ export interface Compra {
   fechaCorte: string;
   fechaPago: string;
   numCuotas: number | null;
-  tceaPorcentaje: string | null;
   cuotaFija: Monto | null;
-  van: Monto | null;
   estado: string;
 }
 
@@ -288,20 +278,9 @@ export interface Cronograma {
     interesCuotas: Monto;
     interesesTotales: Monto;
     cuotaFija: Monto;
-    tcea: Tasa;
-    tceaPorcentaje: string;
-    tirDiaria: string;
-    van: Monto;
   };
   filas: FilaCuota[];
   totales: { interes: Monto; amortizacion: Monto; monto: Monto };
-  flujoCaja: {
-    cokTea: Tasa;
-    filas: { momento: number; t: number; flujo: Monto; valorActual: Monto }[];
-    sumaValorActual: Monto;
-    van: Monto;
-    cokVigenteCoincide: boolean;
-  };
 }
 
 export type EstadoListado = 'EMITIDO' | 'PAGADO' | 'VENCIDO';
@@ -481,8 +460,6 @@ export interface MiResumen {
 export interface MiCuotaCompra {
   ticket: string;
   cuotaFija: Monto | null;
-  tcea: string | null;
-  tceaPorcentaje: string | null;
   proximaCuota: { numero: number; vence: string; monto: Monto } | null;
   filas: { numero: number; vence: string; monto: Monto; estado: string }[];
   explicacion: {

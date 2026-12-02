@@ -5,7 +5,7 @@ export * from './cuotas';
 export * from './decimal';
 export * from './descuento';
 export * from './errores';
-export * from './indicadores';
+export * from './venta-cuotas';
 export * from './listado';
 export * from './pago';
 export * from './liquidacion-credito';

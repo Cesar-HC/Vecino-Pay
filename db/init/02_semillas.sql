@@ -13,7 +13,6 @@ DECLARE
   ted_maria  CONSTANT NUMERIC(18,15) := 0.001147371952051; -- NOMINAL 0.42, p = 360, c = 30
   tedm_maria CONSTANT NUMERIC(18,15) := 0.000314851458950; -- EFECTIVA 0.12, p = 360
   tem_maria  CONSTANT NUMERIC(18,15) := 0.034999999999986; -- (1 + ted_maria)^30 - 1
-  tcea_maria CONSTANT NUMERIC(16,10) := 0.7734536375;      -- Tabla 20: 77.35 % (TIR sobre el contado 249.80)
   v_admin BIGINT; v_rosa BIGINT; v_u_luis BIGINT; v_tienda BIGINT; v_luis BIGINT; v_maria BIGINT; v_listado BIGINT;
 BEGIN
   IF EXISTS (SELECT 1 FROM tienda WHERE ruc = '10412587369') THEN
@@ -89,9 +88,9 @@ BEGIN
 
   -- Compra en cuotas (Tablas 18 a 20). FICTICIO (demo): el número de ticket T-000284.
   INSERT INTO compra (tienda_id, cliente_id, ticket, fecha_hora, modalidad, monto_lista, monto_contado, fecha_corte, fecha_pago,
-                      num_cuotas, dias_gracia, capital_capitalizado, tem, cuota_fija, tcea, van)
+                      num_cuotas, dias_gracia, capital_capitalizado, tem, cuota_fija)
   VALUES (v_tienda, v_maria, 'T-000284', '2026-09-15T10:35:00', 'CUOTAS', 257.80, 249.80, '2026-09-20', '2026-09-26',
-          3, 11, 261.07, tem_maria, 93.25, tcea_maria, 20.01);
+          3, 11, 261.07, tem_maria, 93.25);
 
   -- Detalle. Del informe: olla y hervidor, y un pollo de 2.350 kg. FICTICIO (demo): las demás líneas.
   INSERT INTO compra_detalle (compra_id, producto_id, cantidad, precio_lista, precio_contado, subtotal)

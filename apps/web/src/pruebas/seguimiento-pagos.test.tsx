@@ -32,7 +32,7 @@ it('abre el procedimiento con datos, fracciones y exponentes MathML y aplica fil
   const programadas = vi.spyOn(api, 'compras').mockResolvedValue({ items: [], total: 0 });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={queryClient}><MemoryRouter><SeguimientoPagos /></MemoryRouter></QueryClientProvider>);
-  await screen.findByRole('option', { name: /Luis Quispe/ });
+  await screen.findByRole('option', { name: /Luis Quispe · DNI/ });
   await userEvent.selectOptions(screen.getByLabelText('Cliente'), '2');
   await waitFor(() => expect(consultar).toHaveBeenLastCalledWith(expect.objectContaining({ clienteId: '2' })));
   expect(screen.getByRole('button', { name: 'Desplegar deuda total y productos' })).toBeInTheDocument();
@@ -73,7 +73,7 @@ it('abre el procedimiento con datos, fracciones y exponentes MathML y aplica fil
 it('muestra compras confirmadas aunque todavía no tengan listado y enlaza el cronograma de cuotas', async () => {
   const base = { id: '50', ticket: 'T-000050', clienteId: '2', cliente: 'Luis Quispe', dni: '12345678', moneda: 'PEN' as const,
     fechaHora: '2026-12-01T12:00:00', fechaOperativa: '2026-12-01', montoLista: '136.00', montoContado: '100.00',
-    fechaCorte: '2026-12-14', fechaPago: '2026-12-15', numCuotas: null, tceaPorcentaje: null, cuotaFija: null, van: null, estado: 'PENDIENTE' };
+    fechaCorte: '2026-12-14', fechaPago: '2026-12-15', numCuotas: null, cuotaFija: null, estado: 'PENDIENTE' };
   const consultar = vi.spyOn(api, 'compras').mockResolvedValue({ items: [
     { ...base, modalidad: 'FIN_MES' },
     { ...base, id: '51', ticket: 'T-000051', modalidad: 'CUOTAS' },

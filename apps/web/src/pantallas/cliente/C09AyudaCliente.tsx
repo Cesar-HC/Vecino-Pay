@@ -186,8 +186,7 @@ export default function C09AyudaCliente() {
             <p className="mt-2 text-xs text-gray-600 leading-relaxed">
               En compras en cuotas, pagas una cuota fija mensual que amortiza capital y cubre
               intereses mediante el método francés. Si hay días entre tu compra y tu fecha de pago,
-              esos días de gracia se suman a tu deuda para que las cuotas sean iguales. Con la TCEA
-              ves cuánto te cuesta el crédito en un año.
+              esos días de gracia se suman a tu deuda para que las cuotas sean iguales.
             </p>
           )}
         </div>

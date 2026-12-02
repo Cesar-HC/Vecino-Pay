@@ -80,10 +80,6 @@ La app debe reproducir exactamente lo que dice el informe.
 - La última cuota es el saldo pendiente más el interés calculado, para terminar en cero sin modificar el interés.
 - El número de cuotas va de 1 al máximo de meses del cliente.
 
-**TCEA y VAN:**
-- TCEA: con `t_k = g + T_k`, hallar la TIR diaria por **bisección** en el intervalo [0, 0.01] con tolerancia 0.000001, tal que `Σ C_k/(1+TIR)^t_k = P` (P a precio de lista). Luego `TCEA = (1+TIR)^360 − 1`.
-- VAN para la tienda: `VAN = −P_contado + Σ C_k/(1+COK)^(t_k/360)`. El COK es la TEA de cada tienda.
-
 **Tasa descontada (valor de hoy del listado):**
 - `TE = (1+TEA)^(td/360) − 1`
 - `d = TE/(1+TE)`
@@ -145,8 +141,6 @@ TED = 0.0011473720. Compra del 15/09/2026 a las 10:35: lista 257.80, contado 249
 | 3 | 26/12/2026 | 90.05 | 3.15 | 90.05 | 93.20 | 0.00 |
 
 - Interés de las cuotas: 18.49. Suma de las cuotas: 279.56.
-- t_k = 41, 71 y 101. TIR diaria sobre el contado (249.80) = 0.0015972881. **TCEA = 77.64 %** (cambio del 29/11/2026, ver docs/decisiones.md).
-- Valores actuales al COK: 91.27, 89.89 y 88.55. **VAN = 19.91**.
 - Si paga la cuota 2 el 30/11: mora 0.11 sobre capital 86.98, compensatorio adicional 0.40, total 93.69.
 
 ## 5. Base de datos (según el informe)
@@ -169,11 +163,11 @@ Notas:
   - A04 Usuarios
   - A05 Auditoría con filtros
 - **Dueño (web):**
-  - D01 Resumen: capital por cobrar, cobro próximo, intereses del ciclo, mora, VAN, ventas por semana, modalidad, cobros por fecha y uso del límite
+  - D01 Resumen: capital por cobrar, cobro próximo, intereses del ciclo, mora, ventas por semana, modalidad, cobros por fecha y uso del límite
   - D02 Productos
   - D03 Clientes y condiciones, mostrando TED, TEM y TEA
-  - D04 Nueva compra con simulador (g, P', R, TCEA y VAN antes de confirmar)
-  - D05 Cronograma y flujo de caja
+  - D04 Nueva compra con simulador (g, P', R antes de confirmar)
+  - D05 Cronograma de amortización
   - D06 Listado de pago
   - D07 Registrar pago (rechaza parciales y muestra mora e imputación)
   - D08 Ayuda y fórmulas

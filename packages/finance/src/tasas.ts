@@ -65,7 +65,7 @@ export function tasaDeUnDia(tep: Entrada): Tasa {
   return { tep, dias: 1 };
 }
 
-/** Cuantiza una tasa para guardarla: DECIMAL(18,15) por defecto; la TCEA usa 10 decimales (Tabla 27). */
+/** Cuantiza una tasa para guardarla: DECIMAL(18,15) por defecto. */
 export function cuantizarTasa(x: Entrada, decimales = 15): Dec {
   return aDec(x).toDecimalPlaces(decimales, Dec.ROUND_HALF_UP);
 }

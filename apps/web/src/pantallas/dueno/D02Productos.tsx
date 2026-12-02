@@ -235,7 +235,7 @@ function Formulario({
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo
           etiqueta="Precio contado (S/)"
-          ayuda="Lo que cobras al contado. Es la base del VAN: lo que recibirías si no dieras crédito."
+          ayuda="Lo que cobras al contado."
           error={errors.precioContado?.message}
         >
           {(id) => (

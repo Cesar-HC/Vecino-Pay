@@ -63,11 +63,11 @@ describe('C03 Inicio del cliente (juego 1, Luis)', () => {
     expect(screen.queryByText('Interés moratorio')).not.toBeInTheDocument();
   });
 
-  it('no muestra VAN, COK ni precio contado (RF09)', async () => {
+  it('no muestra COK ni precio contado (RF09)', async () => {
     apiFalsa({ '/mi/resumen': RESUMEN_LUIS });
     const { container } = montar(<C03InicioCliente />);
     await screen.findByText('S/ 228.42');
-    expect(container.textContent).not.toMatch(/VAN|COK|contado/i);
+    expect(container.textContent).not.toMatch(/COK|contado/i);
   });
 
   it('con mora muestra el interés moratorio y los días de atraso', async () => {

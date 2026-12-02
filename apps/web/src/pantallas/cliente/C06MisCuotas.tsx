@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/api';
-import { formatearFecha, formatearMonto, formatearPorcentajeApi } from '../../lib/formato';
+import { formatearFecha, formatearMonto } from '../../lib/formato';
 import { Cargando, PanelError, Titulo } from '../../ui/base';
 
 export default function C06MisCuotas() {
@@ -31,17 +31,12 @@ export default function C06MisCuotas() {
 
       {comprasCuotas.map((c) => (
         <div key={c.ticket} className="space-y-3">
-          {/* Tarjeta superior: Cuota mensual, TCEA y próxima cuota */}
+          {/* Tarjeta superior: Cuota mensual y próxima cuota */}
           <section className="rounded-2xl bg-white p-5 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
               <span className="text-xs font-mono font-medium text-gray-500">
                 Compra {c.ticket} · {c.filas.length} cuotas
               </span>
-              {c.tceaPorcentaje && (
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-vecino-primario">
-                  TCEA: {formatearPorcentajeApi(c.tceaPorcentaje)}
-                </span>
-              )}
             </div>
 
             <div className="mt-3 flex items-baseline justify-between">

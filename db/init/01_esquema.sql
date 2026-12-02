@@ -150,8 +150,6 @@ CREATE TABLE IF NOT EXISTS compra (
   capital_capitalizado NUMERIC(12,2)  NULL,
   tem                  NUMERIC(18,15) NULL,
   cuota_fija           NUMERIC(12,2)  NULL,
-  tcea                 NUMERIC(16,10) NULL,
-  van                  NUMERIC(12,2)  NULL,
   estado               VARCHAR(10)    NOT NULL DEFAULT 'PENDIENTE',
   CONSTRAINT pk_compra PRIMARY KEY (id),
   CONSTRAINT fk_compra_tienda FOREIGN KEY (tienda_id) REFERENCES tienda (id),
@@ -165,10 +163,10 @@ CREATE TABLE IF NOT EXISTS compra (
   CONSTRAINT ck_compra_campos_cuotas CHECK (
     (modalidad = 'CUOTAS' AND num_cuotas IS NOT NULL AND dias_gracia IS NOT NULL
       AND capital_capitalizado IS NOT NULL AND tem IS NOT NULL AND cuota_fija IS NOT NULL
-      AND tcea IS NOT NULL AND van IS NOT NULL)
+      )
     OR (modalidad = 'FIN_MES' AND num_cuotas IS NULL AND dias_gracia IS NULL
       AND capital_capitalizado IS NULL AND tem IS NULL AND cuota_fija IS NULL
-      AND tcea IS NULL AND van IS NULL)
+      )
   ),
   CONSTRAINT ck_compra_num_cuotas CHECK (num_cuotas BETWEEN 1 AND 12), -- extra (Tabla 6)
   CONSTRAINT ck_compra_fechas CHECK (fecha_pago > fecha_corte)         -- extra (6.3g)

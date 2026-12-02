@@ -24,7 +24,7 @@ function Bloque({ moneda, r, multiple }: { moneda: Moneda; r: ResumenMoneda; mul
           {moneda === 'USD' ? 'En dólares' : 'En soles'}
         </h2>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           titulo="Capital por cobrar"
           valor={m(r.capitalPorCobrar)}
@@ -45,11 +45,6 @@ function Bloque({ moneda, r, multiple }: { moneda: Moneda; r: ResumenMoneda; mul
           titulo="Cartera en mora"
           valor={m(r.carteraEnMora)}
           ayuda="Total de los listados vencidos y sin pagar."
-        />
-        <Kpi
-          titulo="VAN acumulado"
-          valor={m(r.vanAcumulado)}
-          ayuda="Lo que gana la tienda con sus ventas en cuotas frente a cobrar al contado, con su COK."
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">

@@ -17,7 +17,6 @@ import {
   tasaDeDias,
   tasaEfectivaDiaria,
   TasaPactada,
-  tirDiaria,
   validarDiasCiclo,
   validarMaxMeses,
   validarModalidad,
@@ -108,7 +107,6 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
         }),
       'no puede ser posterior',
     ],
-    ['TIR_SIN_RAIZ', () => tirDiaria('100', [{ monto: '50', t: 30 }]), 'entre 0 % y 1 %'],
     [
       'MONTO',
       () =>
@@ -187,7 +185,6 @@ describe('Validaciones (Tablas 6 y 7): cada código explica la regla', () => {
           tasa: { tep: '0.001', dias: 1 },
           n: 1,
           maxMeses: 3,
-          cok: '0.20',
           fechaOperativa: '2026-09-15',
           diaCorte: 20,
           diaPago: 26,

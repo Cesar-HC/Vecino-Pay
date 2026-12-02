@@ -10,7 +10,6 @@ import {
   ErrorFinanciero,
   fechaOperativaLocal,
   evaluarLimite,
-  indicadoresVenta,
   interesCompra,
   Moneda,
   PartesLima,
@@ -33,7 +32,7 @@ import { aDecBd, aFechaBd, aInstanteBd, deFechaBd, dePartesBd } from '../bd/conv
 import { comprasParaSu } from '../clientes/clientes';
 import { calcularSu } from '../clientes/saldos';
 import { ErrorNegocio, noExiste } from '../comun/error-negocio';
-import { aId, aPorcentaje, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
+import { aId, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
 import { RELOJ, Reloj } from '../reloj/reloj';
 
 export class ItemCompraDto {
@@ -84,7 +83,6 @@ export function resolverFechaCompra(dto: Pick<CompraDto, 'fechaInicio' | 'horaCo
 /** Lo que el simulador muestra y lo que el registro guarda: salen del mismo cálculo. */
 async function calcularCompra(
   bd: Ambito,
-  cokTea: Dec,
   dto: CompraDto,
   p: PartesLima,
 ) {
@@ -157,7 +155,6 @@ async function calcularCompra(
           tasa,
           n: dto.numCuotas as number,
           maxMeses: cliente.max_meses,
-          cok: cokTea,
           fechaOperativa,
           diaCorte: cliente.dia_corte,
           diaPago: cliente.dia_pago,
@@ -185,9 +182,6 @@ function compraDto(c: compra & { cuota?: cuota[] }) {
     capitalCapitalizado: c.capital_capitalizado ? aSoles(c.capital_capitalizado) : null,
     tem: c.tem ? aTasa(c.tem) : null,
     cuotaFija: c.cuota_fija ? aSoles(c.cuota_fija) : null,
-    tcea: c.tcea ? aTasa(c.tcea, 10) : null,
-    tceaPorcentaje: c.tcea ? aPorcentaje(c.tcea) : null,
-    van: c.van ? aSoles(c.van) : null,
     estado: c.estado,
     cuotas: c.cuota
       ? [...c.cuota]
@@ -264,8 +258,7 @@ export class ComprasService {
   /** Lo que alimenta D04. No guarda ni audita; el rechazo por límite es un dato, no un error. */
   simular(c: ContextoDueno, dto: CompraDto) {
     return this.bd.transaccionEnTienda(c.tiendaId, async (t) => {
-      const tienda = await t.tienda();
-      const r = await calcularCompra(t.bd, aDecBd(tienda.cok_tea), dto, t.ahora());
+      const r = await calcularCompra(t.bd, dto, t.ahora());
       const dias = diasEntre(r.fechaOperativa, r.ciclo.fechaPago);
       return {
         lineas: r.detalle.map((d) => ({
@@ -308,18 +301,11 @@ export class ComprasService {
               cuotaFija: aSoles(r.venta.plan.cuotaFija),
               ultimaCuota: aSoles(r.venta.plan.ultimaCuota),
               primeraCuota: r.venta.plan.filas[0].vence,
-              tcea: aTasa(cuantizarTasa(r.venta.indicadores.tcea, 10), 10),
-              tceaPorcentaje: aPorcentaje(r.venta.indicadores.tcea),
-              van: aSoles(r.venta.indicadores.van),
-              tirDiaria: r.venta.indicadores.tirDiaria.toFixed(10),
-              cokTea: aTasa(tienda.cok_tea, 9),
-              sumaValorActual: aSoles(r.venta.indicadores.sumaVa),
-              filas: r.venta.plan.filas.map((f, i) => ({
+              filas: r.venta.plan.filas.map((f) => ({
                 numero: f.k,
                 vence: f.vence,
                 diasPeriodo: f.diasPeriodo,
                 t: f.t,
-                valorActual: aSoles(r.venta!.indicadores.valoresActuales[i]),
                 saldoInicial: aSoles(f.saldoInicial),
                 interes: aSoles(f.interes),
                 amortizacion: aSoles(f.amortizacion),
@@ -339,11 +325,9 @@ export class ComprasService {
       await t.bloquearCliente(clienteId);
       // La hora se lee después del bloqueo: una compra nunca queda fuera de un corte ya ejecutado.
       const p = t.ahora();
-      const tienda = await t.tienda();
-      const r = await calcularCompra(t.bd, aDecBd(tienda.cok_tea), dto, p);
+      const r = await calcularCompra(t.bd, dto, p);
 
       // Los listados emitidos se conservan: el corte recoge solo compras o cuotas sin listar.
-
       if (!r.limite.aceptada) {
         await t.auditar({
           usuarioId: c.usuarioId,
@@ -396,8 +380,6 @@ export class ComprasService {
               capital_capitalizado: v.plan.capitalCapitalizado.toFixed(2),
               tem: cuantizarTasa(tem(r.tasa)).toFixed(15),
               cuota_fija: v.plan.cuotaFija.toFixed(2),
-              tcea: cuantizarTasa(v.indicadores.tcea, 10).toFixed(10),
-              van: v.indicadores.van.toFixed(2),
             }
           : {}),
       },
@@ -482,12 +464,14 @@ export class ComprasService {
     };
   }
 
-  /** D05, T19, T22. TCEA y VAN son los guardados; TIR y valores actuales se recalculan. */
+  /** Cronograma de amortización de la compra. */
   async cronograma(c: ContextoDueno, id: bigint) {
+    const ahora = partesLima(this.reloj.ahora());
+    const hoy = fechaOperativaLocal(ahora.fecha, ahora.hora);
     const bd = this.bd.enTienda(c.tiendaId);
-    const x = await bd.compra.findFirst({ where: { id }, include: { cuota: true, cliente: true, tienda: true } });
+    const x = await bd.compra.findFirst({ where: { id }, include: { cuota: true, cliente: true } });
     if (!x) throw noExiste('La compra');
-    if (x.modalidad !== 'CUOTAS' || !x.tcea || !x.van || !x.capital_capitalizado || !x.cuota_fija || x.dias_gracia === null) {
+    if (x.modalidad !== 'CUOTAS' || !x.capital_capitalizado || !x.cuota_fija || x.dias_gracia === null) {
       throw new ErrorNegocio(409, 'NO_ES_CUOTAS', 'Esta compra no es en cuotas.');
     }
     const cuotas = [...x.cuota].sort((a, b) => a.numero - b.numero);
@@ -509,17 +493,11 @@ export class ComprasService {
         amortizacion: aSoles(q.amortizacion),
         monto: aSoles(q.monto),
         saldoFinal: aSoles(q.saldo_final),
-        estado: q.estado,
+        estado: q.estado === 'PAGADA' ? 'PAGADA' : vence < hoy ? 'VENCIDA' : 'PENDIENTE',
       };
     });
     const montoLista = aDecBd(x.monto_lista);
     const contado = aDecBd(x.monto_contado);
-    const indicadores = indicadoresVenta({
-      p: montoLista,
-      pContado: contado,
-      cok: aDecBd(x.tienda.cok_tea),
-      flujos: cuotas.map((q, i) => ({ monto: aDecBd(q.monto), t: filas[i].t })),
-    });
     const suma = (f: (q: cuota) => Dec) => cuotas.reduce<Dec>((s, q) => s.plus(f(q)), new Dec(0));
     const totalMonto = suma((q) => aDecBd(q.monto));
     const interesCuotas = suma((q) => aDecBd(q.interes));
@@ -547,10 +525,6 @@ export class ComprasService {
         interesCuotas: aSoles(interesCuotas),
         interesesTotales: aSoles(totalMonto.minus(montoLista)),
         cuotaFija: aSoles(x.cuota_fija),
-        tcea: aTasa(x.tcea, 10),
-        tceaPorcentaje: aPorcentaje(x.tcea),
-        tirDiaria: indicadores.tirDiaria.toFixed(10),
-        van: aSoles(x.van),
       },
       filas: filas.map((f) => ({
         numero: f.numero,
@@ -567,22 +541,6 @@ export class ComprasService {
         interes: aSoles(interesCuotas),
         amortizacion: aSoles(suma((q) => aDecBd(q.amortizacion))),
         monto: aSoles(totalMonto),
-      },
-      flujoCaja: {
-        cokTea: aTasa(x.tienda.cok_tea, 9),
-        filas: [
-          { momento: 0, t: 0, flujo: aSoles(contado.negated()), valorActual: aSoles(contado.negated()) },
-          ...filas.map((f, i) => ({
-            momento: f.numero,
-            t: f.t,
-            flujo: f.monto,
-            valorActual: aSoles(indicadores.valoresActuales[i]),
-          })),
-        ],
-        // Suma sin redondear, redondeada al final: la web la muestra como total y no suma filas.
-        sumaValorActual: aSoles(indicadores.sumaVa),
-        van: aSoles(x.van),
-        cokVigenteCoincide: indicadores.van.eq(aDecBd(x.van)),
       },
     };
   }
