@@ -29,7 +29,7 @@ export function calcularSu(compras: CompraParaSu[]): Dec {
 
 export interface DatosDeuda {
   /** Listados sin pagar del cliente. */
-  listados: { total: Dec; totalCapital: Dec; fechaPago: string }[];
+  listados: { total: Dec; totalCapital: Dec; fechaPago: string; totalLiquidado?: Dec }[];
   /** Capital de las compras a fin de mes aún sin listar. */
   comprasSinListar: Dec[];
   /** Capital de las cuotas aún sin listar. Antes de la cuota 1 suman P'. */
@@ -48,7 +48,7 @@ export function calcularDeuda(d: DatosDeuda): Dec {
   const sinListar = [...d.comprasSinListar, ...d.cuotasSinListar].reduce<Dec>((s, x) => s.plus(x), aDec('0'));
   return d.listados.reduce<Dec>(
     (s, l) =>
-      l.fechaPago < d.hoy
+      l.totalLiquidado !== undefined ? s.plus(l.totalLiquidado) : l.fechaPago < d.hoy
         ? deudaALaFecha({ total: l.total, tasaMora: d.tasaMora, fechaPago: l.fechaPago, hoy: d.hoy, saldoPendiente: s })
         : s.plus(l.totalCapital),
     sinListar,

@@ -75,18 +75,16 @@ export function diasEntre(desde: string, hasta: string): number {
   return serial(hasta) - serial(desde);
 }
 
-/** Misma fecha k meses después (6.3j). Exige día <= 28, que existe en todos los meses. */
-export function sumarMeses(fechaIso: string, k: number): string {
+/** Suma meses, ajustando al último día del mes si el día solicitado no existe. */
+export function sumarMeses(fechaIso: string, k: number, diaPreferido?: number): string {
   validarFecha(fechaIso);
   exigirEntero(k, 'El número de meses');
   const [a, m, d] = fechaIso.split('-').map(Number);
-  if (d > 28) {
-    throw new ErrorFinanciero(
-      'FECHA',
-      'Para sumar meses el día debe estar entre 1 y 28, para que exista en todos los meses.',
-    );
-  }
-  return new Date(Date.UTC(a, m - 1 + k, d)).toISOString().slice(0, 10);
+  const dia = diaPreferido ?? d;
+  exigirEntero(dia, 'El día del mes');
+  if (dia < 1 || dia > 31) throw new ErrorFinanciero('FECHA', 'El día del mes debe estar entre 1 y 31.');
+  const ultimo = new Date(Date.UTC(a, m + k, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m - 1 + k, Math.min(dia, ultimo))).toISOString().slice(0, 10);
 }
 
 /**

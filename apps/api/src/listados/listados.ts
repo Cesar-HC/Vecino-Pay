@@ -1,22 +1,21 @@
+import { calcularLiquidacionListado, liquidarListado, desgloseLiquidacion, DesgloseLiquidacion } from './liquidacion-listado';
 import { Body, Controller, Get, Inject, Injectable, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { cliente, listado_pago } from '@prisma/client';
+import { cliente, listado_pago, Prisma } from '@prisma/client';
 import {
   creditoDisponible,
   diasEntre,
   fechaOperativaLocal,
   HORA_CORTE,
   itemMora,
-  liquidarAFecha,
   Moneda,
   partesLima,
   registrarPago,
   sumarDias,
-  tea,
   valorHoy,
 } from '@vecinopay/finance';
 import { tasaCliente, tasaMoraCliente } from '../clientes/tasas-cliente';
-import { IsIn, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsString, MaxLength, Matches } from 'class-validator';
 import { armarDetalle } from '../auditoria/detalle';
 import { Ambito } from '../bd/ambito-tienda';
 import { BdService } from '../bd/bd.service';
@@ -28,13 +27,33 @@ import { ErrorNegocio, noExiste } from '../comun/error-negocio';
 import { aId, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, IsMonto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
 import { RELOJ, Reloj } from '../reloj/reloj';
 
-export class PagoDto {
+export class FechaPagoDto {
+  @Opcional() @IsFecha() fechaPago?: string;
+  @Opcional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'La hora debe tener formato HH:MM.' }) horaPago?: string;
+}
+
+export function resolverFechaPago(d: FechaPagoDto, actual: { fecha: string; hora: string }, fechaCorte: string) {
+  const p = { fecha: d.fechaPago ?? actual.fecha, hora: d.horaPago === undefined ? actual.hora : d.horaPago + ':00' };
+  const operativa = fechaOperativaLocal(p.fecha, p.hora);
+  if (p.fecha < fechaCorte || (p.fecha === fechaCorte && p.hora <= HORA_CORTE)) {
+    throw new ErrorNegocio(400, 'FECHA_PAGO_ORDEN', 'El pago no puede ser anterior a la emisi?n del listado en su fecha de corte.');
+  }
+  return { ...p, operativa };
+}
+
+export class PagoDto extends FechaPagoDto {
   @IsMonto() montoPagado: string;
   @IsIn(['Efectivo', 'Yape', 'Plin', 'Transferencia']) medioPago: string;
   @Opcional() @IsString() @MaxLength(30) numeroOperacion?: string;
 }
 
 export class FiltroListadosDto extends PaginaDto {
+  @Opcional() @IsIn(['SI']) seguimiento?: 'SI';
+  @Opcional() @IsString() @MaxLength(120) texto?: string;
+  @Opcional() @IsIn(['EN_CURSO', 'VENCIDO', 'PAGADO']) estadoSeguimiento?: string;
+  @Opcional() @IsIn(['INICIO', 'VENCIMIENTO', 'PAGO']) tipoFecha?: string;
+  @Opcional() @IsFecha() desde?: string;
+  @Opcional() @IsFecha() hasta?: string;
   @Opcional() @IsIdTexto() clienteId?: string;
   @Opcional() @IsIn(['EMITIDO', 'PAGADO', 'VENCIDO']) estado?: string;
   @Opcional() @IsFecha() fechaCorte?: string;
@@ -97,12 +116,7 @@ export async function detalleListado(bd: Ambito, id: bigint, clienteId: bigint |
   const pagado = l.estado === 'PAGADO';
   const liquidacion = pagado
     ? null
-    : liquidarAFecha({
-        total: aDecBd(l.total),
-        tasaMora: tasaMoraCliente(l.cliente),
-        fechaPago: deFechaBd(l.fecha_pago),
-        fechaOperativaPago: fechaOperativaHoy,
-      });
+    : calcularLiquidacionListado(l, l.listado_item, fechaOperativaHoy);
   return {
     ...listadoResumenDto(l, fechaOperativaHoy),
     moneda,
@@ -195,6 +209,7 @@ export class ListadosService {
   }
 
   async listar(c: ContextoDueno, f: FiltroListadosDto) {
+    if (f.seguimiento) return this.seguimiento(c, f);
     const hoy = this.hoyOperativo();
     const bd = this.bd.enTienda(c.tiendaId);
     const where = {
@@ -204,6 +219,60 @@ export class ListadosService {
     };
     const filas = await bd.listado_pago.findMany({ where, orderBy: [{ fecha_corte: 'desc' }, { id: 'desc' }], ...paginar(f) });
     return { items: filas.map((l) => listadoResumenDto(l, hoy)), total: await bd.listado_pago.count({ where }) };
+  }
+
+  private async seguimiento(c: ContextoDueno, f: FiltroListadosDto) {
+    if (f.desde && f.hasta && f.desde > f.hasta) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha desde no puede ser posterior a hasta.');
+    const p = partesLima(this.reloj.ahora());
+    const operativa = fechaOperativaLocal(p.fecha, p.hora);
+    const bd = this.bd.enTienda(c.tiendaId);
+    const where: Prisma.listado_pagoWhereInput = {
+      cliente_id: f.clienteId ? BigInt(f.clienteId) : undefined,
+      ...(f.texto ? { cliente: { AND: f.texto.trim().split(/\s+/).map(termino => ({ OR: [
+        { nombres: { contains: termino, mode: 'insensitive' as const } },
+        { apellidos: { contains: termino, mode: 'insensitive' as const } },
+        { dni: { contains: termino } },
+      ] })) } } : {}),
+      ...(f.estadoSeguimiento === 'PAGADO' ? { estado: 'PAGADO' } :
+        f.estadoSeguimiento === 'EN_CURSO' ? { estado: { not: 'PAGADO' } } :
+        f.estadoSeguimiento === 'VENCIDO' ? { estado: { not: 'PAGADO' }, fecha_pago: { lt: aFechaBd(operativa) } } : {}),
+    };
+    if (f.desde || f.hasta) {
+      const rango = { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lte: aFechaBd(f.hasta) } : {}) };
+      const filtroFecha: Prisma.listado_pagoWhereInput = f.tipoFecha === 'PAGO' ? { fecha_pago_real: rango } :
+        f.tipoFecha === 'INICIO' ? { listado_item: { some: { OR: [
+          { compra: { fecha_hora: { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lt: aFechaBd(sumarDias(f.hasta, 1)) } : {}) } } },
+          { cuota: { compra: { fecha_hora: { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lt: aFechaBd(sumarDias(f.hasta, 1)) } : {}) } } } },
+        ] } } } : { fecha_pago: rango };
+      where.AND = [filtroFecha];
+    }
+    const filas = await bd.listado_pago.findMany({ where, orderBy: [{ fecha_corte: 'desc' }, { id: 'desc' }], ...paginar(f),
+      include: { cliente: true, pago: true, listado_item: { orderBy: { orden: 'asc' }, include: { compra: true, cuota: { include: { compra: true } } } } },
+    });
+    const historicos = await this.bd.calculosPagos(c.tiendaId, filas.flatMap(l => l.pago ? [l.pago.id] : []));
+    const items = filas.map(l => {
+      const guardado = l.pago ? historicos.get(l.pago.id) as { version?: number; moneda?: string; desglose?: DesgloseLiquidacion } | null : null;
+      const desglose = l.estado === 'PAGADO' ? (guardado?.version === 1 ? guardado.desglose ?? null : null) :
+        desgloseLiquidacion(l, calcularLiquidacionListado(l, l.listado_item, operativa), { ...p, operativa });
+      const fechas = l.listado_item.filter(i => i.tipo !== 'MORA').map(i => {
+        const compra = i.compra ?? i.cuota?.compra;
+        return compra ? dePartesBd(compra.fecha_hora).fecha : deFechaBd(i.fecha);
+      }).sort();
+      return {
+        id: aId(l.id), numero: l.numero, clienteId: aId(l.cliente_id), cliente: l.cliente.nombres + ' ' + l.cliente.apellidos,
+        dni: l.cliente.dni, moneda: guardado?.version === 1 ? guardado.moneda ?? l.cliente.moneda : l.cliente.moneda, estado: estadoEfectivo(l, operativa),
+        fechaInicio: fechas[0] ?? deFechaBd(l.fecha_corte), fechaVencimiento: deFechaBd(l.fecha_pago),
+        fechaPago: l.fecha_pago_real ? deFechaBd(l.fecha_pago_real) : null,
+        fechaCalculo: desglose?.fechaOperativaPago ?? null,
+        diasCompensatorios: desglose?.detalleCompensatorio.map(i => i.dias) ?? l.listado_item.filter(i => i.tipo !== 'MORA').map(i => i.dias),
+        diasMora: desglose?.diasMora ?? l.dias_mora ?? 0,
+        capital: desglose?.imputacion.capital ?? aSoles(l.total_capital),
+        interes: desglose?.imputacion.interes ?? aSoles(l.total_interes),
+        mora: desglose?.mora ?? aSoles(l.total_mora), total: desglose?.totalALaFecha ?? aSoles(l.total),
+        desglose, historicoDisponible: l.estado !== 'PAGADO' || !!desglose,
+      };
+    });
+    return { items, total: await bd.listado_pago.count({ where }) };
   }
 
   obtener(c: ContextoDueno, id: bigint) {
@@ -233,26 +302,15 @@ export class ListadosService {
     };
   }
 
-  async liquidacion(c: ContextoDueno, id: bigint) {
+  async liquidacion(c: ContextoDueno, id: bigint, d: FechaPagoDto = {}) {
     const bd = this.bd.enTienda(c.tiendaId);
     const l = await this.conCliente(bd, id);
     if (l.estado === 'PAGADO') throw new ErrorNegocio(409, 'LISTADO_YA_PAGADO', 'Este listado ya está pagado.');
-    const real = partesLima(this.reloj.ahora());
-    const fechaOperativaPago = fechaOperativaLocal(real.fecha, real.hora);
-    const a = liquidarAFecha({
-      total: aDecBd(l.total),
-      tasaMora: tasaMoraCliente(l.cliente),
-      fechaPago: deFechaBd(l.fecha_pago),
-      fechaOperativaPago,
-    });
+    const real = resolverFechaPago(d, partesLima(this.reloj.ahora()), deFechaBd(l.fecha_corte));
+    const fechaOperativaPago = real.operativa;
+    const a = await liquidarListado(bd, l, fechaOperativaPago);
     return {
-      fechaReal: real.fecha,
-      horaReal: real.hora,
-      fechaOperativaPago,
-      diasMora: a.diasMora,
-      mora: aSoles(a.mora),
-      totalALaFecha: aSoles(a.totalALaFecha),
-      imputacion: { mora: aSoles(a.mora), interes: aSoles(l.total_interes), capital: aSoles(l.total_capital) },
+      ...desgloseLiquidacion(l, a, real),
       disponibleDespues: aSoles(creditoDisponible(aDecBd(l.cliente.limite_credito), await suTrasPago(bd, l))),
     };
   }
@@ -276,13 +334,15 @@ export class ListadosService {
       const l = await this.conCliente(t.bd, id);
       if (l.estado === 'PAGADO') throw new ErrorNegocio(409, 'LISTADO_YA_PAGADO', 'Este listado ya está pagado.');
 
-      // Siempre la hora del servidor (decisión de Adrián). Se lee después del bloqueo.
-      const p = t.ahora();
-      const fechaOperativaPago = fechaOperativaLocal(p.fecha, p.hora);
+      // Recalcula dentro del bloqueo usando la fecha y hora declaradas del pago.
+      const p = resolverFechaPago(d, t.ahora(), deFechaBd(l.fecha_corte));
+      const fechaOperativaPago = p.operativa;
+      const calculada = await liquidarListado(t.bd, l, fechaOperativaPago);
       const r = registrarPago({
-        total: aDecBd(l.total),
-        interes: aDecBd(l.total_interes),
-        capital: aDecBd(l.total_capital),
+        total: calculada.total,
+        interes: calculada.interes,
+        capital: calculada.capital,
+        capitalParaMora: calculada.capital,
         tasaMora: tasaMoraCliente(l.cliente),
         fechaPago: deFechaBd(l.fecha_pago),
         fechaOperativaPago,
@@ -300,10 +360,19 @@ export class ListadosService {
       }
 
       const items = await t.bd.listado_item.findMany({ where: { listado_id: l.id }, orderBy: { orden: 'asc' } });
+      for (const partida of calculada.partidas) {
+        const item = items.find(i => String(i.id) === partida.ref);
+        if (item?.tipo === 'COMPRA') await t.bd.listado_item.update({
+          where: { id: item.id }, data: { dias: partida.dias, interes: partida.interes.toFixed(2), total: partida.total.toFixed(2) },
+        });
+        if (item?.tipo === 'CUOTA') await t.bd.listado_item.update({
+          where: { id: item.id }, data: { interes: partida.interes.toFixed(2), total: partida.total.toFixed(2) },
+        });
+      }
       const pago = await t.bd.pago.create({
         data: {
           listado_id: l.id,
-          fecha: aFechaBd(p.fecha), // Fecha calendario real (decisión de Adrián); la hora queda en auditoría.
+          fecha: aFechaBd(p.fecha), // Fecha del pago; la hora declarada queda en auditoría.
           monto: r.totalALaFecha.toFixed(2),
           medio_pago: d.medioPago,
           numero_operacion: d.numeroOperacion ?? null,
@@ -312,6 +381,7 @@ export class ListadosService {
           capital_aplicado: r.imputacion.capital.toFixed(2),
         },
       });
+      await t.guardarCalculoPago(pago.id, { version: 1, moneda: l.cliente.moneda, desglose: desgloseLiquidacion(l, calculada, p) });
       if (r.diasMora > 0) {
         const i = itemMora({
           ultimoOrden: items[items.length - 1]?.orden ?? 0,
@@ -340,6 +410,7 @@ export class ListadosService {
       await t.bd.listado_pago.update({
         where: { id: l.id },
         data: {
+          total_interes: calculada.interes.toFixed(2),
           total_mora: r.mora.toFixed(2),
           total: r.totalALaFecha.toFixed(2),
           estado: 'PAGADO',
@@ -418,8 +489,8 @@ export class ListadosController {
   }
 
   @Get(':id/liquidacion')
-  liquidacion(@Ctx() c: ContextoDueno, @Param('id', ParseIdPipe) id: bigint) {
-    return this.s.liquidacion(c, id);
+  liquidacion(@Ctx() c: ContextoDueno, @Param('id', ParseIdPipe) id: bigint, @Query() d: FechaPagoDto) {
+    return this.s.liquidacion(c, id, d);
   }
 
   @Post(':id/pago')

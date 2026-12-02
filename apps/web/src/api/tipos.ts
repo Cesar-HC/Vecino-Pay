@@ -167,6 +167,7 @@ export interface TasaEntrada {
 }
 
 export interface TasasCalculadas {
+  bcrp?: { tope: Tasa; desde: string; hasta: string; excede: boolean };
   /** Tasa efectiva del período: la TEP pactada o i' = TN/m. */
   tep: Tasa;
   /** Días del período de esa tasa: p si es efectiva, c si es nominal. */
@@ -216,6 +217,7 @@ export interface Simulacion {
   };
   finMes?: { dias: number; interes: Monto; total: Monto };
   cuotas?: {
+    convencionCuotas?: 'MES_30' | 'REAL_360';
     g: number;
     capitalCapitalizado: Monto;
     interesGracia: Monto;
@@ -233,6 +235,9 @@ export interface Simulacion {
 }
 
 export interface CompraEntrada {
+  fechaInicio?: string;
+  horaCompra?: string;
+  fechaVencimiento?: string;
   clienteId: string;
   modalidad: 'FIN_MES' | 'CUOTAS';
   numCuotas?: number;
@@ -240,6 +245,11 @@ export interface CompraEntrada {
 }
 
 export interface Compra {
+  cliente?: string;
+  dni?: string;
+  moneda?: Moneda;
+  proximoCortePendiente?: string;
+  proximoVencimiento?: string;
   id: string;
   ticket: string;
   clienteId: string;
@@ -271,6 +281,7 @@ export interface Cronograma {
     montoContado: Monto;
   };
   resumen: {
+    convencionCuotas?: 'MES_30' | 'REAL_360';
     montoCredito: Monto;
     diasGracia: number;
     capitalCapitalizado: Monto;
@@ -368,6 +379,11 @@ export interface Imputacion {
 }
 
 export interface Liquidacion {
+  detalleCompensatorio?: { esCuota?: boolean; interesCronograma?: Monto; fechaInicio: string; dias: number; capital: Monto; interes: Monto }[];
+  tasasAplicadas?: {
+    compensatoria: { tipo: string; valor: Tasa; plazo: number; capitalizacion: number | null; tep: Tasa; dias: number };
+    moratoria: { tipo: string; valor: Tasa; tasaDiaria: Tasa };
+  };
   fechaReal: string;
   horaReal: string;
   fechaOperativaPago: string;
@@ -391,6 +407,28 @@ export interface ReciboPago {
   imputacion: Imputacion;
   listado: { id: string; numero: string; estado: string; total: Monto };
   disponible: Monto;
+}
+
+export interface SeguimientoPago {
+  id: string;
+  numero: string;
+  clienteId: string;
+  cliente: string;
+  dni: string;
+  moneda: Moneda;
+  estado: EstadoListado;
+  fechaInicio: string;
+  fechaVencimiento: string;
+  fechaPago: string | null;
+  fechaCalculo: string | null;
+  diasCompensatorios: number[];
+  diasMora: number;
+  capital: Monto;
+  interes: Monto;
+  mora: Monto;
+  total: Monto;
+  desglose: Omit<Liquidacion, 'disponibleDespues'> | null;
+  historicoDisponible: boolean;
 }
 
 /** Tasa pactada con la tienda, tal como la devuelve /api/mi: el valor viene como tanto por uno. */

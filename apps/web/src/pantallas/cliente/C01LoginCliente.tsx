@@ -67,7 +67,7 @@ export default function FormularioCliente() {
 
       <Campo
         etiqueta="Contraseña"
-        ayuda="La contraseña que elegiste al activar tu cuenta."
+        ayuda="La contraseña que te entregó tu tienda o la que configuraste después."
         error={errors.password?.message}
       >
         {(id) => (

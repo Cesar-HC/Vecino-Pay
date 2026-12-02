@@ -65,6 +65,7 @@ model compra {
   monto_contado        Decimal          @db.Decimal(12, 2)
   fecha_corte          DateTime         @db.Date
   fecha_pago           DateTime         @db.Date
+  convencion_cuotas String @default("REAL_360") @db.VarChar(8)
   num_cuotas           Int?             @db.SmallInt
   dias_gracia          Int?             @db.SmallInt
   capital_capitalizado Decimal?         @db.Decimal(12, 2)
@@ -150,7 +151,7 @@ model listado_pago {
   tienda          tienda         @relation(fields: [tienda_id], references: [id], onUpdate: NoAction, map: "fk_listado_tienda")
   pago            pago?
 
-  @@unique([cliente_id, fecha_corte], map: "uq_listado_cliente_corte")
+  @@index([cliente_id, fecha_corte, fecha_pago], map: "ix_listado_cliente_ciclo")
   @@unique([tienda_id, numero], map: "uq_listado_tienda_numero")
 }
 
@@ -164,6 +165,7 @@ model pago {
   mora_aplicada    Decimal      @db.Decimal(12, 2)
   interes_aplicado Decimal      @db.Decimal(12, 2)
   capital_aplicado Decimal      @db.Decimal(12, 2)
+  calculo_detalle  Json?
   listado_pago     listado_pago @relation(fields: [listado_id], references: [id], onUpdate: NoAction, map: "fk_pago_listado")
 }
 

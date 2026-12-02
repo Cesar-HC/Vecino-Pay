@@ -76,6 +76,7 @@ export function simularVentaEnCuotas(a: {
   fechaOperativa: string;
   diaCorte: number;
   diaPago: number;
+  convencion?: import('./cuotas').ConvencionCuotas;
 }) {
   validarNumeroCuotas(a.n, a.maxMeses);
   validarPrecios(a.pContado, a.p);
@@ -86,6 +87,8 @@ export function simularVentaEnCuotas(a: {
     n: a.n,
     fechaOperativa: a.fechaOperativa,
     fechaPago: ciclo.fechaPago,
+    diaPago: a.diaPago,
+    convencion: a.convencion,
   });
   const indicadores = indicadoresVenta({
     p: a.p,

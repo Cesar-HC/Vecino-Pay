@@ -25,6 +25,7 @@ function apiFalsa(rutas: Ruta[]) {
     const metodo = op?.method ?? 'GET';
     llamadas.push({ metodo, ruta, cuerpo: op?.body ? JSON.parse(String(op.body)) : undefined });
     const r = rutas.find((x) => x.ruta.test(ruta) && (x.metodo ?? 'GET') === metodo);
+    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00', relojFijo: false }), { status: 200 });
     if (!r)
       return new Response(
         JSON.stringify({ codigo: 'NO_EXISTE', mensaje: `Sin simular: ${ruta}` }),
@@ -439,21 +440,21 @@ describe('D02', () => {
     await userEvent.type(screen.getByLabelText('Nombre'), 'X');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Escribe el precio contado.')).toBeInTheDocument();
-    expect(screen.getByText('Escribe el precio de lista.')).toBeInTheDocument();
+    expect(screen.getByText('Escribe el precio base al crédito.')).toBeInTheDocument();
     expect(envios(llamadas)).toHaveLength(0);
   });
 
-  it('precio de lista menor que el contado: explica la regla', async () => {
+  it('precio base al crédito menor que el contado: explica la regla', async () => {
     apiFalsa(rutas());
     montar(<D02Productos />);
     await screen.findByRole('button', { name: 'Pollo' });
     await userEvent.type(screen.getByLabelText('Código'), 'X1');
     await userEvent.type(screen.getByLabelText('Nombre'), 'X');
     await userEvent.type(screen.getByLabelText('Precio contado (S/)'), '10');
-    await userEvent.type(screen.getByLabelText('Precio de lista (S/)'), '9');
+    await userEvent.type(screen.getByLabelText('Precio base al crédito (S/)'), '9');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(
-      await screen.findByText('El precio de lista debe ser mayor o igual que el precio contado.'),
+      await screen.findByText('El precio base al crédito debe ser mayor o igual que el precio contado.'),
     ).toBeInTheDocument();
   });
 });
@@ -514,6 +515,8 @@ describe('D03', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Valor de la tasa (%)')).toBeDisabled();
     expect(screen.getByLabelText('Día de corte')).toBeDisabled();
+    expect(screen.getByLabelText('Día de pago')).toBeDisabled();
+    expect(screen.queryByLabelText('Máximo de meses')).not.toBeInTheDocument();
     const limite = screen.getByLabelText('Límite de crédito');
     expect(limite).toBeEnabled();
     await userEvent.clear(limite);

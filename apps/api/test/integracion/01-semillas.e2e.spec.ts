@@ -60,7 +60,7 @@ describe('estado sembrado', () => {
 
   it('C03 de Luis', async () => {
     const r = (await p.get('/mi/resumen', await p.login('45872316', 'Vecino#2026', 'CLIENTE')).expect(200)).body;
-    expect(r.proximoPago).toMatchObject({ total: '228.42', capital: '223.62', interes: '4.80', mora: '0.00', fecha: '2026-09-26', diasRestantes: 4, proyectado: false });
+    expect(r.proximoPago).toMatchObject({ total: '227.48', capital: '223.62', interes: '3.86', mora: '0.00', fecha: '2026-09-26', diasRestantes: 4, proyectado: false });
     expect(r.credito).toMatchObject({ limite: '500.00', disponible: '255.08' });
     expect(r.comprasDelCiclo).toBe(5);
   });
@@ -152,7 +152,7 @@ describe('estado sembrado', () => {
     // Vencido el listado, Luis ve lo que el pago exacto exige hoy.
     p.reloj.fijar('2026-09-27T10:00:00');
     const luis = (await p.get('/mi/resumen', await p.login('45872316', 'Vecino#2026', 'CLIENTE')).expect(200)).body;
-    expect(luis.proximoPago).toMatchObject({ mora: '0.06', totalALaFecha: '228.48', diasRestantes: -1 });
+    expect(luis.proximoPago).toMatchObject({ mora: '0.06', totalALaFecha: '228.71', diasRestantes: -1 });
     // D01 tras el vencimiento: el próximo cobro ya es el proyectado.
     const d01 = (await p.get('/negocio/resumen', await p.rosa()).expect(200)).body.porMoneda.PEN;
     const interesProyectado = interesCompra('21.30', { tep: '0.45', dias: 360 }, diasEntre('2026-09-21', '2026-10-26'));
@@ -166,23 +166,12 @@ describe('estado sembrado', () => {
     expect(r).toMatchObject({ capital: '44.20', dias: 35, interes: '1.63' });
   });
 
-  it('un DNI ya activado en otra tienda no activa de nuevo y su código no se consume', async () => {
+  it('rechaza un DNI con cuenta existente sin crear otra ficha', async () => {
     const admin = await p.admin();
     const t = await p.crearTienda('Otra tienda', admin, await p.rosa());
-    const c = (await p.post('/clientes', t.token, LUIS('45872316')).expect(201)).body;
-    const r = await p
-      .post('/auth/activar', undefined, {
-        dni: '45872316',
-        codigo: c.codigoActivacion,
-        celular: '999888777',
-        password: 'Otra#2026a',
-        passwordConfirmacion: 'Otra#2026a',
-        aceptaDatos: true,
-      })
-      .expect(409);
-    expect(r.body.codigo).toBe('DNI_YA_ACTIVADO');
-    const leido = (await p.get(`/clientes/${c.id}`, t.token)).body;
-    expect(leido.codigoActivacion).toBe(c.codigoActivacion);
+    const r = await p.post('/clientes', t.token, LUIS('45872316')).expect(409);
+    expect(r.body.codigo).toBe('DNI_DUPLICADO');
+    expect((await p.get('/clientes', t.token)).body.items).toHaveLength(0);
   });
 
   it('D03: el celular, si se envía, tiene de 9 a 15 dígitos; vacío se admite', async () => {

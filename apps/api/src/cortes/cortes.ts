@@ -8,6 +8,7 @@ import {
   listadoDePago,
   partesLima,
   sumarMeses,
+  sumarDias,
   ZONA_HORARIA,
 } from '@vecinopay/finance';
 import { tasaCliente } from '../clientes/tasas-cliente';
@@ -40,14 +41,14 @@ export class CorteService implements OnApplicationBootstrap {
   }
 
   /** 17:00:01 y no 17:00:00: la hora de corte es inclusiva por segundo (Fig. 25). */
-  @Cron('1 0 17 * * *', { timeZone: ZONA_HORARIA })
+  @Cron('1 * * * * *', { timeZone: ZONA_HORARIA })
   async programado() {
     if (this.automatico) await this.correrSinInterrumpir();
   }
 
   /** Recupera el corte perdido solo de hoy, si la API arranca después de la hora de corte. */
   async onApplicationBootstrap() {
-    if (this.automatico && partesLima(this.reloj.ahora()).hora > HORA_CORTE) await this.correrSinInterrumpir();
+    if (this.automatico) await this.correrSinInterrumpir();
   }
 
   private async correrSinInterrumpir() {
@@ -68,12 +69,15 @@ export class CorteService implements OnApplicationBootstrap {
 
   /** Procesa solo la fecha calendario de hoy: nunca recibe fecha ni se pone al día (fases 1-2, 9.1.2). */
   private async ejecutar(): Promise<ResultadoCorte> {
-    const hoy = partesLima(this.reloj.ahora()).fecha;
+    const instante = partesLima(this.reloj.ahora());
+    const hoy = instante.fecha;
+    const limiteCorte = instante.hora > HORA_CORTE ? hoy : sumarDias(hoy, -1);
+    const operativa = fechaOperativaLocal(hoy, instante.hora);
     const resultado: ResultadoCorte = { fecha: hoy, listadosEmitidos: [], omitidos: 0, vencidos: 0, errores: [] };
     const bd = this.bd.global();
 
     const vencen = await bd.listado_pago.findMany({
-      where: { estado: 'EMITIDO', fecha_pago: { lte: aFechaBd(hoy) } },
+      where: { estado: 'EMITIDO', fecha_pago: { lt: aFechaBd(operativa) } },
       orderBy: { id: 'asc' },
       select: { id: true, tienda_id: true, cliente_id: true, numero: true },
     });
@@ -101,16 +105,38 @@ export class CorteService implements OnApplicationBootstrap {
     }
 
     const clientes = await bd.cliente.findMany({
-      where: { dia_corte: Number(hoy.slice(8)), tienda: { estado: 'ACTIVO' } },
+      where: { tienda: { estado: 'ACTIVO' }, OR: [
+        ...(instante.hora > HORA_CORTE ? [{ dia_corte: Number(hoy.slice(8)) }] : []),
+        { compra: { some: { modalidad: 'FIN_MES', estado: 'PENDIENTE', fecha_corte: { lte: aFechaBd(limiteCorte) }, listado_item: { none: {} } } } },
+        { compra: { some: { modalidad: 'CUOTAS', estado: 'PENDIENTE', cuota: { some: { estado: 'PENDIENTE', listado_item: { none: {} } } } } } },
+      ] },
       orderBy: { id: 'asc' },
-      select: { id: true, tienda_id: true, tienda: { select: { nombre_comercial: true } } },
+      select: { id: true, tienda_id: true, dia_corte: true, tienda: { select: { nombre_comercial: true } } },
     });
     // Cada cliente en su transacción: un error no detiene a los demás.
     for (const c of clientes) {
       try {
-        const emitido = await this.cortarCliente(c.tienda_id, c.id, hoy);
-        if (emitido) resultado.listadosEmitidos.push({ ...emitido, tienda: c.tienda.nombre_comercial });
-        else resultado.omitidos++;
+        const pendientes = await bd.compra.findMany({
+          where: { cliente_id: c.id, tienda_id: c.tienda_id, modalidad: 'FIN_MES', estado: 'PENDIENTE', fecha_corte: { lte: aFechaBd(hoy) }, listado_item: { none: {} } },
+          select: { fecha_corte: true },
+        });
+        const fechas = new Set(pendientes.map(x => deFechaBd(x.fecha_corte)));
+        const planes = await bd.compra.findMany({
+          where: { cliente_id: c.id, tienda_id: c.tienda_id, modalidad: 'CUOTAS', estado: 'PENDIENTE' },
+          include: { cuota: { where: { estado: 'PENDIENTE', listado_item: { none: {} } } } },
+        });
+        for (const plan of planes) for (const cuota of plan.cuota) {
+          const fecha = sumarMeses(deFechaBd(plan.fecha_corte), cuota.numero, c.dia_corte);
+          if (fecha <= limiteCorte) fechas.add(fecha);
+        }
+        if (instante.hora > HORA_CORTE && c.dia_corte === Number(hoy.slice(8))) fechas.add(hoy);
+        let cantidad = 0;
+        for (const fecha of [...fechas].sort()) {
+          const emitido = await this.cortarCliente(c.tienda_id, c.id, fecha);
+          cantidad += emitido.length;
+          resultado.listadosEmitidos.push(...emitido.map(e => ({ ...e, tienda: c.tienda.nombre_comercial })));
+        }
+        if (!cantidad) resultado.omitidos++;
       } catch (e) {
         this.log.error(e);
         resultado.errores.push({ clienteId: aId(c.id) as string, mensaje: e instanceof Error ? e.message : 'Error' });
@@ -124,11 +150,10 @@ export class CorteService implements OnApplicationBootstrap {
       await t.bloquearTienda();
       await t.bloquearCliente(clienteId);
       const corte = aFechaBd(hoy);
-      // Idempotencia: si ya tiene listado de este corte, no se hace nada.
-      if (await t.bd.listado_pago.findFirst({ where: { cliente_id: clienteId, fecha_corte: corte } })) return null;
+
 
       const cliente = await t.bd.cliente.findFirstOrThrow({ where: { id: clienteId } });
-      const compras = await t.bd.compra.findMany({
+      const todasCompras = await t.bd.compra.findMany({
         where: { cliente_id: clienteId, modalidad: 'FIN_MES', estado: 'PENDIENTE', fecha_corte: corte, listado_item: { none: {} } },
         orderBy: { id: 'asc' },
       });
@@ -138,20 +163,23 @@ export class CorteService implements OnApplicationBootstrap {
         include: { cuota: { where: { estado: 'PENDIENTE', listado_item: { none: {} } } } },
       });
       // Por las fechas guardadas (6.1.3): la cuota k se lista en el corte k meses después del de la compra.
-      const cuotas = enCuotas.flatMap((c) =>
+      const todasCuotas = enCuotas.flatMap((c) =>
         c.cuota
-          .filter((q) => sumarMeses(deFechaBd(c.fecha_corte), q.numero) === hoy)
+          .filter((q) => sumarMeses(deFechaBd(c.fecha_corte), q.numero, cliente.dia_corte) === hoy)
           .map((q) => ({ compra: c, cuota: q })),
       );
-      if (compras.length === 0 && cuotas.length === 0) return null;
+      if (todasCompras.length === 0 && todasCuotas.length === 0) return [];
 
       const fechas = new Set([
-        ...compras.map((c) => deFechaBd(c.fecha_pago)),
-        ...cuotas.map((q) => deFechaBd(q.cuota.fecha_vencimiento)),
+        ...todasCompras.map((c) => deFechaBd(c.fecha_pago)),
+        ...todasCuotas.map((q) => deFechaBd(q.cuota.fecha_vencimiento)),
       ]);
-      if (fechas.size !== 1) throw new Error(`El cliente ${clienteId} tiene fechas de pago distintas en el corte.`);
-      const fechaPago = [...fechas][0];
+      const emitidos: { numero: string; clienteId: string }[] = [];
+      for (const fechaPago of fechas) {
+        const compras = todasCompras.filter(c => deFechaBd(c.fecha_pago) === fechaPago);
+        const cuotas = todasCuotas.filter(q => deFechaBd(q.cuota.fecha_vencimiento) === fechaPago);
 
+      const convenciones = await this.bd.convencionesCuotas(tiendaId, cuotas.map(q => q.compra.id));
       const listado = listadoDePago({
         fechaPago,
         tasa: tasaCliente(cliente),
@@ -164,12 +192,12 @@ export class CorteService implements OnApplicationBootstrap {
             const anterior =
               cuota.numero === 1
                 ? deFechaBd(compra.fecha_pago)
-                : sumarMeses(deFechaBd(compra.fecha_pago), cuota.numero - 1);
+                : sumarMeses(deFechaBd(compra.fecha_pago), cuota.numero - 1, cliente.dia_pago);
             return {
               ref: String(cuota.id),
               capital: aDecBd(cuota.amortizacion),
               interes: aDecBd(cuota.interes),
-              dias: diasEntre(anterior, deFechaBd(cuota.fecha_vencimiento)),
+              dias: convenciones.get(compra.id) === 'MES_30' ? 30 : diasEntre(anterior, deFechaBd(cuota.fecha_vencimiento)),
             };
           }),
         ),
@@ -219,7 +247,9 @@ export class CorteService implements OnApplicationBootstrap {
         registroId: creado.id,
         detalle: `Corte automático: listado ${numero}`,
       });
-      return { numero, clienteId: aId(clienteId) as string };
+      emitidos.push({ numero, clienteId: aId(clienteId) as string });
+      }
+      return emitidos;
     });
   }
 }

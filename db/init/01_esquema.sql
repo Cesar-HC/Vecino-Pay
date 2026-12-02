@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS cliente (
   CONSTRAINT ck_cliente_moneda CHECK (moneda IN ('PEN', 'USD')),
   CONSTRAINT ck_cliente_limite CHECK (limite_credito > 0),
   CONSTRAINT ck_cliente_max_meses CHECK (max_meses BETWEEN 1 AND 12),
-  CONSTRAINT ck_cliente_dia_corte CHECK (dia_corte BETWEEN 1 AND 28),
-  CONSTRAINT ck_cliente_dia_pago CHECK (dia_pago BETWEEN 1 AND 28),
+  CONSTRAINT ck_cliente_dia_corte CHECK (dia_corte BETWEEN 1 AND 30),
+  CONSTRAINT ck_cliente_dia_pago CHECK (dia_pago BETWEEN 1 AND 30),
   CONSTRAINT ck_cliente_dias_distintos CHECK (dia_pago <> dia_corte),
   CONSTRAINT ck_cliente_hora_corte CHECK (hora_corte = '17:00:00'),
   CONSTRAINT ck_cliente_tipo_tasa CHECK (tipo_tasa IN ('EFECTIVA', 'NOMINAL')),
@@ -144,6 +144,7 @@ CREATE TABLE IF NOT EXISTS compra (
   monto_contado        NUMERIC(12,2)  NOT NULL,
   fecha_corte          DATE           NOT NULL,
   fecha_pago           DATE           NOT NULL,
+  convencion_cuotas    VARCHAR(8)     NOT NULL DEFAULT 'REAL_360',
   num_cuotas           SMALLINT       NULL,
   dias_gracia          SMALLINT       NULL,
   capital_capitalizado NUMERIC(12,2)  NULL,
@@ -156,6 +157,7 @@ CREATE TABLE IF NOT EXISTS compra (
   CONSTRAINT fk_compra_tienda FOREIGN KEY (tienda_id) REFERENCES tienda (id),
   CONSTRAINT fk_compra_cliente FOREIGN KEY (cliente_id, tienda_id) REFERENCES cliente (id, tienda_id),
   CONSTRAINT uq_compra_tienda_ticket UNIQUE (tienda_id, ticket),
+  CONSTRAINT ck_compra_convencion_cuotas CHECK (convencion_cuotas IN ('MES_30', 'REAL_360')),
   CONSTRAINT ck_compra_modalidad CHECK (modalidad IN ('FIN_MES', 'CUOTAS')),
   CONSTRAINT ck_compra_lista CHECK (monto_lista > 0),
   CONSTRAINT ck_compra_contado CHECK (monto_contado > 0 AND monto_contado <= monto_lista),
@@ -229,7 +231,6 @@ CREATE TABLE IF NOT EXISTS listado_pago (
   CONSTRAINT pk_listado_pago PRIMARY KEY (id),
   CONSTRAINT fk_listado_tienda FOREIGN KEY (tienda_id) REFERENCES tienda (id),
   CONSTRAINT fk_listado_cliente FOREIGN KEY (cliente_id, tienda_id) REFERENCES cliente (id, tienda_id),
-  CONSTRAINT uq_listado_cliente_corte UNIQUE (cliente_id, fecha_corte),
   CONSTRAINT uq_listado_tienda_numero UNIQUE (tienda_id, numero), -- extra
   CONSTRAINT ck_listado_total CHECK (total = total_capital + total_interes + total_mora),
   CONSTRAINT ck_listado_estado CHECK (estado IN ('EMITIDO', 'PAGADO', 'VENCIDO')),
@@ -283,6 +284,7 @@ CREATE TABLE IF NOT EXISTS pago (
   mora_aplicada    NUMERIC(12,2) NOT NULL,
   interes_aplicado NUMERIC(12,2) NOT NULL,
   capital_aplicado NUMERIC(12,2) NOT NULL,
+  calculo_detalle   JSONB         NULL,
   CONSTRAINT pk_pago PRIMARY KEY (id),
   CONSTRAINT fk_pago_listado FOREIGN KEY (listado_id) REFERENCES listado_pago (id),
   CONSTRAINT uq_pago_listado UNIQUE (listado_id),
@@ -363,3 +365,5 @@ AFTER INSERT OR UPDATE ON listado_item
 FOR EACH ROW EXECUTE FUNCTION fn_listado_item_mismo_cliente();
 
 DO $$ BEGIN RAISE NOTICE 'Esquema de VecinoPay listo (11 tablas).'; END $$;
+
+CREATE INDEX ix_listado_cliente_ciclo ON listado_pago (cliente_id, fecha_corte, fecha_pago);

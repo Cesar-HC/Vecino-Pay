@@ -22,6 +22,7 @@ function apiFalsa(rutas: Ruta[]) {
     const metodo = op?.method ?? 'GET';
     llamadas.push({ metodo, ruta, cuerpo: op?.body ? JSON.parse(String(op.body)) : undefined });
     const r = rutas.find((x) => x.ruta.test(ruta) && (x.metodo ?? 'GET') === metodo);
+    if (!r && ruta.endsWith('/salud')) return new Response(JSON.stringify({ fechaLima: '2026-10-01', horaLima: '12:00:00', relojFijo: false }), { status: 200 });
     if (!r)
       return new Response(
         JSON.stringify({ codigo: 'NO_EXISTE', mensaje: `Sin simular: ${ruta}` }),
@@ -341,14 +342,15 @@ describe('D07', () => {
       '/dueno/listados/9/pago',
     );
 
-  it('muestra total, imputación y disponible de la API; fecha y hora sin campo editable', async () => {
+  it('muestra total, imputación y disponible de la API; fecha y hora editables', async () => {
     apiFalsa(rutas());
     abrir();
-    expect(await screen.findByText('01/10/2026 12:00:00')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: /Fecha/ })).not.toBeInTheDocument();
+    await screen.findByLabelText('Monto pagado');
+    expect(screen.getByLabelText('Fecha de pago')).toHaveValue('2026-10-01');
+    expect(screen.getByLabelText('Hora de pago')).toHaveValue('12:00');
     expect(screen.getByLabelText('Monto pagado')).toHaveValue('228.72');
     expect(screen.getByText('S/ 478.70')).toBeInTheDocument();
-    expect(screen.getByText('S/ 223.62')).toBeInTheDocument();
+    expect(screen.getAllByText('S/ 223.62').length).toBeGreaterThan(0);
   });
 
   it('con 200.00 envía igual; el 422 muestra la franja y el monto correcto', async () => {

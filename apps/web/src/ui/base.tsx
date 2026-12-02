@@ -260,10 +260,12 @@ export function Modal({
   titulo,
   children,
   alCerrar,
+  amplio = false,
 }: {
   titulo: string;
   children: ReactNode;
   alCerrar: () => void;
+  amplio?: boolean;
 }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -282,7 +284,7 @@ export function Modal({
       <div
         ref={caja}
         tabIndex={-1}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl outline-none"
+        className={`max-h-full w-full ${amplio ? 'max-w-5xl' : 'max-w-md'} overflow-y-auto rounded-2xl bg-white p-5 shadow-xl outline-none`}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold text-vecino-oscuro">{titulo}</h2>

@@ -23,6 +23,7 @@ import type {
   ResumenNegocio,
   ResumenPlataforma,
   Salud,
+  SeguimientoPago,
   Sesion,
   Simulacion,
   TasaEntrada,
@@ -88,8 +89,8 @@ export const api = {
     pedir<Cliente>(`/clientes/${id}`, { metodo: 'PATCH', cuerpo }),
   estadoCliente: (id: string, estado: EstadoRegistro) =>
     pedir<Cliente>(`/clientes/${id}/estado`, { metodo: 'PATCH', cuerpo: { estado } }),
-  calcularTasas: (tasa: TasaEntrada) =>
-    pedir<TasasCalculadas>('/clientes/calcular-tasas', { metodo: 'POST', cuerpo: { tasa } }),
+  calcularTasas: (tasa: TasaEntrada, moneda?: string, mora = false) =>
+    pedir<TasasCalculadas>('/clientes/calcular-tasas', { metodo: 'POST', cuerpo: { tasa, moneda, mora } }),
 
   simular: (cuerpo: CompraEntrada) =>
     pedir<Simulacion>('/compras/simular', { metodo: 'POST', cuerpo }),
@@ -99,10 +100,12 @@ export const api = {
 
   listados: (p: Params = {}) =>
     pedir<Lista<ListadoResumen>>(`/listados${consulta({ tamano: 200, ...p })}`),
+  seguimientoPagos: (p: Params = {}) =>
+    pedir<Lista<SeguimientoPago>>(`/listados${consulta({ seguimiento: 'SI', ...p })}`),
   listado: (id: string) => pedir<ListadoDetalle>(`/listados/${id}`),
   valorHoy: (id: string, fecha?: string) =>
     pedir<ValorHoy>(`/listados/${id}/valor-hoy${consulta({ fecha })}`),
-  liquidacion: (id: string) => pedir<Liquidacion>(`/listados/${id}/liquidacion`),
+  liquidacion: (id: string, fechaPago?: string, horaPago?: string) => pedir<Liquidacion>(`/listados/${id}/liquidacion${consulta({ fechaPago, horaPago })}`),
   pagar: (id: string, cuerpo: Cuerpo) =>
     pedir<ReciboPago>(`/listados/${id}/pago`, { metodo: 'POST', cuerpo }),
 

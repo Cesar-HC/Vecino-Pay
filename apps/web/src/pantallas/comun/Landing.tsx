@@ -41,11 +41,11 @@ export function Landing() {
             <p className="mt-4 text-sm">
               ¿Primera vez?{' '}
               <Link to="/m/activar" className="font-semibold text-vecino-primario underline">
-                Activa tu cuenta
+                Activar cuenta antigua
               </Link>
             </p>
             <p className="mt-1 text-xs text-gray-500">
-              Tu tienda te entrega un código para activar tu cuenta.
+              Tu tienda registra tu cuenta y contraseña para ingresar con tu DNI.
             </p>
           </div>
           <div aria-hidden="true" className="rounded-2xl bg-vecino-oscuro p-8 text-white shadow-sm">

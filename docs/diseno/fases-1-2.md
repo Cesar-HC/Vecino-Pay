@@ -1,3 +1,5 @@
+> Actualización 2026-12-01: este diseño conserva ejemplos y semillas históricos REAL_360. Para compras nuevas rige MES_30: 30 días financieros por cuota, T_k = 30k y t_k = g + 30k. Gracia y mora: días reales. El ejemplo vigente de María es 93.18, 93.18 y 93.20; TCEA 77.64 %, VAN 19.91. Véanse [las reglas vigentes](../prompt_desarrollo.md) y [el informe actualizado](../informe_v8.txt).
+
 # Diseño de las fases 1 y 2: esquema, semillas y motor financiero
 
 Fuentes: `docs/informe_v8.txt`, `docs/prompt_desarrollo.md`, `CLAUDE.md`. Si se contradicen, gana el informe.

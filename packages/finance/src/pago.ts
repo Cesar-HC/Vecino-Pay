@@ -13,6 +13,8 @@ export function simboloMoneda(moneda: Moneda = 'PEN'): string {
 /** 6.3i: Im = Red(T·[(1 + TEPm)^(dm/pm) − 1]) si el pago es tardío; Tr = T + Im. */
 export function liquidarAFecha(a: {
   total: Entrada;
+  /** Si se indica, la mora se aplica a este capital, sin capitalizar intereses. */
+  capitalParaMora?: Entrada;
   tasaMora: Tasa;
   fechaPago: string;
   fechaOperativaPago: string;
@@ -20,7 +22,8 @@ export function liquidarAFecha(a: {
   validarTasaEfectiva(a.tasaMora);
   const total = aDec(a.total);
   const diasMora = Math.max(diasEntre(a.fechaPago, a.fechaOperativaPago), 0);
-  const mora = diasMora > 0 ? red(total.times(tasaDeDias(a.tasaMora, diasMora))) : new Dec(0);
+  const baseMora = a.capitalParaMora === undefined ? total : aDec(a.capitalParaMora);
+  const mora = diasMora > 0 ? red(baseMora.times(tasaDeDias(a.tasaMora, diasMora))) : new Dec(0);
   return { diasMora, mora, totalALaFecha: total.plus(mora) };
 }
 
@@ -30,6 +33,7 @@ export function liquidarAFecha(a: {
  */
 export function registrarPago(a: {
   total: Entrada;
+  capitalParaMora?: Entrada;
   interes: Entrada;
   capital: Entrada;
   tasaMora: Tasa;

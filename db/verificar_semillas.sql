@@ -171,11 +171,11 @@ BEGIN
 
   BEGIN
     INSERT INTO listado_pago (tienda_id, cliente_id, numero, fecha_corte, fecha_pago, total_capital, total_interes, total_mora, total)
-    VALUES (v_tienda, v_luis, 'EC-DUPLICADO', '2026-09-20', '2026-09-26', 1.00, 0.00, 0.00, 1.00);
+    VALUES (v_tienda, v_luis, 'EC-202609-00001', '2026-09-20', '2026-09-26', 1.00, 0.00, 0.00, 1.00);
     RAISE EXCEPTION 'reversion' USING ERRCODE = 'VP999';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLSTATE = 'VP999' THEN INSERT INTO chequeo VALUES ('negativa: segundo listado del mismo corte', 0, 1);
-    ELSIF SQLERRM NOT LIKE '%uq_listado_cliente_corte%' THEN INSERT INTO chequeo VALUES ('negativa: segundo listado, causa inesperada', 0, 1); END IF;
+    IF SQLSTATE = 'VP999' THEN INSERT INTO chequeo VALUES ('negativa: numero de listado duplicado', 0, 1);
+    ELSIF SQLERRM NOT LIKE '%uq_listado_tienda_numero%' THEN INSERT INTO chequeo VALUES ('negativa: segundo listado, causa inesperada', 0, 1); END IF;
   END;
 
   BEGIN

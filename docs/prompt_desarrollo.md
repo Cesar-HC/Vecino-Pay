@@ -45,7 +45,7 @@ La app debe reproducir exactamente lo que dice el informe.
 - Las tasas se calculan con al menos 7 decimales.
 
 **Calendario exacto:**
-- Los días entre fechas son **días reales del calendario**, con meses de 28, 29, 30 o 31 días y años bisiestos. Nunca uses meses de 30 días.
+- Convención vigente: los períodos mensuales de las nuevas compras en cuotas tienen **30 días financieros** (año de 360 días). La gracia, el interés hasta el pago y la mora usan días reales del calendario. Los vencimientos siguen siendo fechas del calendario; los contratos históricos conservan su convención registrada.
 - Ejemplo: del 22/08/2026 al 26/09/2026 hay 35 días.
 
 **Hora de corte a las 17:00 (hora de Lima, America/Lima):**
@@ -54,7 +54,7 @@ La app debe reproducir exactamente lo que dice el informe.
 - Es fija para todo el sistema. El dueño no la configura.
 
 **Ciclo:**
-- Cada cliente tiene un día de corte y un día de pago, ambos entre 1 y 28 y distintos entre sí.
+- Cada cliente tiene un día de corte y un día de pago, ambos entre 1 y 30 y distintos entre sí. Si el día no existe en un mes, se usa el último día; en el siguiente mes se recupera el día configurado. Si corte y pago coinciden tras el ajuste de febrero, el pago pasa al mes siguiente.
 - Una compra entra al corte del mes de su fecha operativa si el día de esa fecha es menor o igual al día de corte. Si no, entra al corte del mes siguiente.
 - La fecha de pago es el día de pago del mismo mes del corte si `diaPago > diaCorte`. Si no, es el del mes siguiente.
 - Un proceso automático diario a las 17:00 de Lima cierra el ciclo y genera el **listado de pago**.
@@ -74,10 +74,10 @@ La app debe reproducir exactamente lo que dice el informe.
 
 **Compra en cuotas (método francés vencido con cuota constante y gracia total):**
 - `g` son los días exactos desde la compra hasta la fecha de pago del ciclo. `P' = Red(P·(1+TEP)^(g/p))`.
-- La cuota k vence en la fecha de pago del ciclo más k meses, el mismo día del mes. `T_k` son los días exactos desde la fecha de pago del ciclo hasta la cuota k.
+- La cuota k vence en la fecha de pago del ciclo más k meses, el mismo día del mes. Para calcularla, `T_k = 30k` y cada período tiene 30 días financieros.
 - Cuota: `R = Red(P' / Σ (1+TEP)^(−T_k/p))`.
 - Interés de cada fila: `I_k = Red(S_{k−1}·[(1+TEP)^((T_k − T_{k−1})/p) − 1])`. Amortización: `A_k = R − I_k`.
-- La **última cuota es saldo más interés**, para que el saldo termine en 0.
+- La última cuota es el saldo pendiente más el interés calculado, para terminar en cero sin modificar el interés.
 - El número de cuotas va de 1 al máximo de meses del cliente.
 
 **TCEA y VAN:**
@@ -136,18 +136,18 @@ Escenarios:
 
 TED = 0.0011473720. Compra del 15/09/2026 a las 10:35: lista 257.80, contado 249.80, 3 cuotas.
 
-- g = 11, P' = 261.07, T_k = 30, 61 y 91, **R = 93.25**.
+- g = 11, P' = 261.07, T_k = 30, 60 y 90, **R = 93.18**.
 
 | k | Vence | Saldo inicial | Interés | Amortización | Cuota | Saldo final |
 |---|---|---|---|---|---|---|
-| 1 | 26/10/2026 | 261.07 | 9.14 | 84.11 | 93.25 | 176.96 |
-| 2 | 26/11/2026 | 176.96 | 6.40 | 86.85 | 93.25 | 90.11 |
-| 3 | 26/12/2026 | 90.11 | 3.15 | 90.11 | 93.26 | 0.00 |
+| 1 | 26/10/2026 | 261.07 | 9.14 | 84.04 | 93.18 | 177.03 |
+| 2 | 26/11/2026 | 177.03 | 6.20 | 86.98 | 93.18 | 90.05 |
+| 3 | 26/12/2026 | 90.05 | 3.15 | 90.05 | 93.20 | 0.00 |
 
-- Interés de las cuotas: 18.69. Suma de las cuotas: 279.76.
-- t_k = 41, 72 y 102. TIR diaria sobre el contado (249.80) = 0.0015927361. **TCEA = 77.35 %** (cambio del 29/11/2026, ver docs/decisiones.md).
-- Valores actuales al COK: 91.33, 89.91 y 88.56. **VAN = 20.01**.
-- Si paga la cuota 2 el 30/11: mora 0.12, total 93.37.
+- Interés de las cuotas: 18.49. Suma de las cuotas: 279.56.
+- t_k = 41, 71 y 101. TIR diaria sobre el contado (249.80) = 0.0015972881. **TCEA = 77.64 %** (cambio del 29/11/2026, ver docs/decisiones.md).
+- Valores actuales al COK: 91.27, 89.89 y 88.55. **VAN = 19.91**.
+- Si paga la cuota 2 el 30/11: mora 0.11 sobre capital 86.98, compensatorio adicional 0.40, total 93.69.
 
 ## 5. Base de datos (según el informe)
 

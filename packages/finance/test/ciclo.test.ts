@@ -1,5 +1,16 @@
 import { asignarCiclo, fechaOperativaLocal, sumarDias, sumarMeses } from '../src';
 
+it.each([
+  ['2027-02-10', 30, 15, '2027-02-28', '2027-03-15'],
+  ['2028-02-10', 30, 15, '2028-02-29', '2028-03-15'],
+  ['2027-02-10', 20, 30, '2027-02-20', '2027-02-28'],
+  ['2028-02-10', 20, 30, '2028-02-20', '2028-02-29'],
+  ['2027-02-28', 29, 30, '2027-02-28', '2027-03-30'],
+  ['2027-03-01', 30, 15, '2027-03-30', '2027-04-15'],
+])('ajusta el ciclo %s con corte %s y pago %s', (fechaOperativa, diaCorte, diaPago, fechaCorte, fechaPago) => {
+  expect(asignarCiclo({ fechaOperativa, diaCorte, diaPago })).toEqual({ fechaCorte, fechaPago });
+});
+
 describe('AsignarCiclo (Tabla 13)', () => {
   const ciclo = (fechaOperativa: string, diaCorte = 20, diaPago = 26) =>
     asignarCiclo({ fechaOperativa, diaCorte, diaPago });

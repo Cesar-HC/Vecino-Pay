@@ -1,0 +1,71 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import { api } from '../api/api';
+import type { SeguimientoPago } from '../api/tipos';
+import { SeguimientoPagos } from '../pantallas/dueno/SeguimientoPagos';
+import { ProcedimientoPago } from '../pantallas/dueno/ProcedimientoPago';
+import { ComprasSinListado } from '../pantallas/dueno/ComprasSinListado';
+
+vi.mock('../sesion/Sesion', () => ({ useSesion: () => ({ sesion: { tienda: { id: '1' } } }) }));
+
+const ejemplo: SeguimientoPago = {
+  id: '1', numero: 'EC-001', clienteId: '2', cliente: 'Luis Quispe', dni: '12345678', moneda: 'PEN', estado: 'PAGADO',
+  fechaInicio: '2026-11-13', fechaVencimiento: '2026-11-26', fechaPago: '2026-12-01', fechaCalculo: '2026-12-01',
+  diasCompensatorios: [18], diasMora: 5, capital: '136.00', interes: '1.80', mora: '0.68', total: '138.48', historicoDisponible: true,
+  desglose: {
+    fechaReal: '2026-12-01', horaReal: '12:00:00', fechaOperativaPago: '2026-12-01', diasMora: 5,
+    mora: '0.68', totalALaFecha: '138.48', imputacion: { capital: '136.00', interes: '1.80', mora: '0.68' },
+    detalleCompensatorio: [{ esCuota: false, fechaInicio: '2026-11-13', dias: 18, capital: '136.00', interes: '1.80' }],
+    tasasAplicadas: {
+      compensatoria: { tipo: 'EFECTIVA', valor: '0.30', plazo: 360, capitalizacion: null, tep: '0.30', dias: 360 },
+      moratoria: { tipo: 'NOMINAL', valor: '0.36', tasaDiaria: '0.001' },
+    },
+  },
+};
+
+it('abre el procedimiento con datos, fracciones y exponentes MathML y aplica filtros', async () => {
+  const consultar = vi.spyOn(api, 'seguimientoPagos').mockResolvedValue({ items: [ejemplo], total: 1 });
+  const programadas = vi.spyOn(api, 'compras').mockResolvedValue({ items: [], total: 0 });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={queryClient}><MemoryRouter><SeguimientoPagos /></MemoryRouter></QueryClientProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: 'Ver procedimiento' }));
+  const dialogo = screen.getByRole('dialog');
+  expect(dialogo.querySelector('math')?.namespaceURI).toBe('http://www.w3.org/1998/Math/MathML');
+  expect(dialogo.querySelector('mfrac')).not.toBeNull();
+  expect(dialogo.querySelector('msup')).not.toBeNull();
+  expect(screen.getByText('1. Datos del cálculo')).toBeInTheDocument();
+  expect(screen.getByText('3. Interés compensatorio hasta el pago')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+  await userEvent.selectOptions(screen.getByLabelText('Estado'), 'PAGADO');
+  await userEvent.type(screen.getByLabelText('Cliente o DNI'), '12345678');
+  await waitFor(() => expect(consultar).toHaveBeenLastCalledWith(expect.objectContaining({ texto: '12345678', estadoSeguimiento: 'PAGADO', pagina: 1 })));
+  consultar.mockRestore();
+  programadas.mockRestore();
+});
+
+it('muestra compras confirmadas aunque todavía no tengan listado y enlaza el cronograma de cuotas', async () => {
+  const base = { id: '50', ticket: 'T-000050', clienteId: '2', cliente: 'Luis Quispe', dni: '12345678', moneda: 'PEN' as const,
+    fechaHora: '2026-12-01T12:00:00', fechaOperativa: '2026-12-01', montoLista: '136.00', montoContado: '100.00',
+    fechaCorte: '2026-12-14', fechaPago: '2026-12-15', numCuotas: null, tceaPorcentaje: null, cuotaFija: null, van: null, estado: 'PENDIENTE' };
+  const consultar = vi.spyOn(api, 'compras').mockResolvedValue({ items: [
+    { ...base, modalidad: 'FIN_MES' },
+    { ...base, id: '51', ticket: 'T-000051', modalidad: 'CUOTAS' },
+  ], total: 2 });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><ComprasSinListado /></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText('T-000050')).toBeInTheDocument();
+  expect(screen.getByText('Esperando emisión del listado')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Ver cronograma' })).toHaveAttribute('href', '/dueno/cronogramas/51');
+  expect(consultar).toHaveBeenCalledWith(expect.objectContaining({ porListar: 'SI', estado: 'PENDIENTE' }));
+  consultar.mockRestore();
+});
+
+it('no inventa tasas históricas cuando un pago antiguo no tiene procedimiento guardado', () => {
+  const { container } = render(<ProcedimientoPago pago={{ ...ejemplo, desglose: null, historicoDisponible: false }} />);
+  expect(screen.getByText(/sus tasas históricas no están disponibles/)).toBeInTheDocument();
+  expect(container.querySelector('mfrac')).toBeNull();
+  expect(screen.getByText('5. Deuda total pagada')).toBeInTheDocument();
+});

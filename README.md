@@ -92,7 +92,7 @@ Los datos que no salen del informe están marcados como `FICTICIO (demo)` en `db
 
 ## Probar la API
 
-Por defecto la demo corre con la fecha fija del 22/09/2026 (`RELOJ_FIJO`), que es la de D01 y C03.
+Por defecto la demo usa la fecha real (`RELOJ_FIJO` vacío). Para reproducir los ejemplos de septiembre se puede fijar el reloj expresamente.
 Para otra fecha, detén la demo (Ctrl+C) y levanta la API con otra fecha; vacía, usa la hora real. La API no arranca en producción si tiene valor.
 
 ```powershell
@@ -149,3 +149,8 @@ Usan su propia base `vecinopay_e2e` y los puertos 13000 y 18080, y no tocan los 
 
 El código de este repositorio fue generado con Claude (Anthropic) y revisado por el grupo.
 Esto debe quedar declarado en la sección 9 del informe.
+
+
+### Convención mensual vigente (2026-12-01)
+
+Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma, TCEA y VAN. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.

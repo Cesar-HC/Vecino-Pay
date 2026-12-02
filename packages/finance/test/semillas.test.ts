@@ -1,3 +1,4 @@
+// Fixture histórico REAL_360: conserva los importes originales; meses-30.test.ts valida la convención vigente.
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
@@ -50,7 +51,7 @@ describe('Las semillas coinciden con el motor', () => {
   });
   it('TEM y TCEA de la compra en cuotas, y su VAN', () => {
     expect(literal('tem_maria')).toBe(cuantizarTasa(tem(tasaDeUnDia(tedMaria))).toFixed(15));
-    const s = simularVentaEnCuotas({
+    const s = simularVentaEnCuotas({ convencion: 'REAL_360',
       p: '257.80',
       pContado: '249.80',
       tasa: tasaDelPeriodo({ tipo: 'NOMINAL', valor: '0.42', plazo: 360, capitalizacion: 30 }),

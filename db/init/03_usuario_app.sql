@@ -7,3 +7,5 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 GRANT SELECT, INSERT, UPDATE ON usuario, tienda, producto, cliente, compra, cuota, listado_pago TO :"app_user";
 GRANT SELECT, INSERT ON compra_detalle, listado_item, pago, auditoria TO :"app_user";
+GRANT UPDATE (dias, interes, total) ON listado_item TO :"app_user";
+GRANT UPDATE (calculo_detalle) ON pago TO :"app_user";

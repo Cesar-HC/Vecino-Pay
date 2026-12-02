@@ -28,7 +28,7 @@ export default function C09AyudaCliente() {
       {/* Tarjeta principal: Cómo se calcula el interés de una compra */}
       <section className="rounded-2xl bg-white p-5 shadow-sm border border-gray-100">
         <h2 className="text-sm font-bold text-vecino-oscuro">
-          Interés de tus compras a fin de mes
+          Interés de tus compras con pago único
         </h2>
         <p className="mt-1 text-xs text-gray-600 leading-relaxed">
           Tu interés crece con los días reales del calendario: cada día se suma a lo que debes.
@@ -47,7 +47,7 @@ export default function C09AyudaCliente() {
           <div className="flex gap-2">
             <span className="font-mono font-bold text-vecino-oscuro w-10 flex-none">P:</span>
             <span>
-              <strong>Capital inicial:</strong> El importe de tu compra según el precio de lista.
+              <strong>Capital inicial:</strong> El importe de tu compra según el precio base al crédito.
             </span>
           </div>
           <div className="flex gap-2">

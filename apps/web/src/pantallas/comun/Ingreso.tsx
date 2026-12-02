@@ -78,7 +78,7 @@ export default function Ingreso({ modoInicial }: { modoInicial: Modo }) {
             <p>
               ¿Primera vez?{' '}
               <Link to="/m/activar" className="font-semibold text-vecino-primario hover:underline">
-                Activa tu cuenta
+                Activar cuenta antigua
               </Link>
             </p>
             <p>

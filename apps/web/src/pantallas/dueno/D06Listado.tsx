@@ -1,3 +1,4 @@
+import { ComprasSinListado } from './ComprasSinListado';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -103,6 +104,7 @@ export function D06Lista() {
           </Tabla>
         )}
       </Tarjeta>
+      {!estado && <ComprasSinListado key={clienteId} clienteId={clienteId} />}
     </>
   );
 }

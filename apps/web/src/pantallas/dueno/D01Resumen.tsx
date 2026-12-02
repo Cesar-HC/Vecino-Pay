@@ -8,7 +8,7 @@ import { useSesion } from '../../sesion/Sesion';
 import { BarraUso, Cargando, Celda, Kpi, PanelError, Tabla, Tarjeta, Vacio } from '../../ui/base';
 import { GraficoBarras, GraficoCirculo } from '../../ui/Graficos';
 
-const MODALIDAD: Record<string, string> = { FIN_MES: 'Fin de mes', CUOTAS: 'En cuotas' };
+const MODALIDAD: Record<string, string> = { FIN_MES: 'Pago único', CUOTAS: 'En cuotas' };
 
 function Bloque({ moneda, r, multiple }: { moneda: Moneda; r: ResumenMoneda; multiple: boolean }) {
   const m = (x: string) => formatearMonto(x, moneda);

@@ -1,3 +1,5 @@
+> Actualización 2026-12-01: este diseño conserva ejemplos y semillas históricos REAL_360. Para compras nuevas rige MES_30: 30 días financieros por cuota, T_k = 30k y t_k = g + 30k. Gracia y mora: días reales. El ejemplo vigente de María es 93.18, 93.18 y 93.20; TCEA 77.64 %, VAN 19.91. Véanse [las reglas vigentes](../prompt_desarrollo.md) y [el informe actualizado](../informe_v8.txt).
+
 # Migración a PostgreSQL 17 local, sin Docker
 
 Decisión del usuario (2026-11-09, `docs/escalaciones.md`, opción B): no se discute, se diseña. Se mantienen las 11 tablas, los nombres de tabla y de columna, las cifras al céntimo, las reglas del informe y los RF. Cambia el motor, la forma de ejecutar y el código que dependía de T-SQL.

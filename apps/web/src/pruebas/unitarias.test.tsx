@@ -87,7 +87,7 @@ describe('formato', () => {
     expect(formatearMonto('228.42')).toBe('S/ 228.42');
     expect(formatearMonto('1234.50')).toBe('S/ 1,234.50');
     expect(formatearMonto('1234567.00')).toBe('S/ 1,234,567.00');
-    expect(formatearMonto('93.25', 'USD')).toBe('US$ 93.25');
+    expect(formatearMonto('93.18', 'USD')).toBe('US$ 93.18');
     expect(formatearMonto('-249.80')).toBe('−S/ 249.80');
   });
   it('un monto raro falla a la vista', () => {
@@ -228,18 +228,18 @@ describe('la web no suma cifras', () => {
       cokTea: '0.200000000',
       filas: [
         { momento: 0, t: 0, flujo: '-249.80', valorActual: '-249.80' },
-        { momento: 1, t: 41, flujo: '93.25', valorActual: '91.33' },
-        { momento: 2, t: 72, flujo: '93.25', valorActual: '89.91' },
+        { momento: 1, t: 41, flujo: '93.18', valorActual: '91.33' },
+        { momento: 2, t: 72, flujo: '93.18', valorActual: '89.91' },
         { momento: 3, t: 102, flujo: '93.26', valorActual: '88.56' },
       ],
       sumaValorActual: '269.81',
-      van: '20.01',
+      van: '19.91',
       cokVigenteCoincide: true,
     };
     render(<FlujoCaja flujo={flujo} moneda="PEN" />);
     expect(screen.getByText('S/ 269.81')).toBeInTheDocument();
     expect(screen.queryByText('S/ 269.80')).not.toBeInTheDocument();
-    expect(screen.getByText('S/ 20.01')).toBeInTheDocument();
+    expect(screen.getByText('S/ 19.91')).toBeInTheDocument();
   });
 
   it('listado: el total es el de la API aunque las filas sumen otra cosa; asterisco y detalle', () => {
@@ -302,15 +302,15 @@ describe('ayuda y fórmulas', () => {
     for (const cifra of [
       '51.1068657',
       '3.5000000',
-      '2.7995334',
+      '2.8016370',
       '0.0367846',
       '228.72',
       '228.42',
-      '93.26',
+      '93.20',
       '261.07',
-      '77.35',
-      '20.01',
-      '0.0015927361',
+      '77.64',
+      '19.91',
+      '0.0015972881',
       '1.0268129',
       '226.07',
       '2.35',

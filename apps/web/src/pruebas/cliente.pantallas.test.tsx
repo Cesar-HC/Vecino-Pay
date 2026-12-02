@@ -178,7 +178,7 @@ describe('C06 Mis cuotas (juego 2, María)', () => {
 });
 
 describe('C08 Mi perfil', () => {
-  it('muestra moneda, límite, tasas, corte y pago pactados', async () => {
+  it('muestra moneda, límite y tasas sin condiciones de calendario', async () => {
     apiFalsa({
       '/mi/perfil': {
         id: '1',
@@ -205,6 +205,7 @@ describe('C08 Mi perfil', () => {
     expect(screen.getByText('TEA 10 %')).toBeInTheDocument();
     expect(screen.getByText('Día 20 de cada mes')).toBeInTheDocument();
     expect(screen.getByText('Día 26 de cada mes')).toBeInTheDocument();
+    expect(screen.queryByText('Plazo máximo en cuotas:')).not.toBeInTheDocument();
   });
 });
 

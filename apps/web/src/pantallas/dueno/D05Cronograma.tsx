@@ -23,14 +23,14 @@ import {
   Vacio,
 } from '../../ui/base';
 
-/** El total sale de la API: las filas redondeadas suman 269.80 y el total correcto es 269.81 (T20). */
+/** El total sale de la API, que suma los valores actuales antes de redondear. */
 export function FlujoCaja({ flujo, moneda }: { flujo: Cronograma['flujoCaja']; moneda: Moneda }) {
   const m = (x: string) => formatearMonto(x, moneda);
   return (
     <>
       <p className="mb-2 text-sm text-gray-600">
         Valor actual al COK de la tienda: {formatearTasa(flujo.cokTea, 2)} TEA.
-        <Ayuda texto="Cada cuota traída al día de la compra con el COK: cuota / (1 + COK)^(t/360). Ejemplo: 93.25 en el día 41 vale 91.33." />
+        <Ayuda texto="Cada cuota traída al día de la compra con el COK: cuota / (1 + COK)^(t/360). Ejemplo: 93.18 en el día 41 vale 91.27." />
       </p>
       <Tabla
         columnas={['Momento', 'Día', 'Flujo', 'Valor actual']}
@@ -78,6 +78,7 @@ export function D05Lista() {
   return (
     <>
       <h1 className="text-2xl font-bold text-vecino-oscuro">Cronogramas</h1>
+      <p className="text-sm text-gray-600">Aquí aparecen las compras en cuotas. Las compras con pago único se consultan en Listados y Pagos.</p>
       <Tarjeta>
         {!compras.data?.items.length && <Vacio texto="Aún no hay compras en cuotas." />}
         {!!compras.data?.items.length && (
@@ -146,7 +147,7 @@ export function D05Detalle() {
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <Dato
             etiqueta="Monto del crédito"
-            ayuda="Lo que el cliente compró, a precio de lista. Ejemplo: S/ 257.80."
+            ayuda="Lo que el cliente compró, a precio base al crédito. Ejemplo: S/ 257.80."
           >
             {m(data.resumen.montoCredito)}
           </Dato>
@@ -164,28 +165,28 @@ export function D05Detalle() {
           </Dato>
           <Dato
             etiqueta="Interés de las cuotas"
-            ayuda="Suma del interés de todas las cuotas. Ejemplo: S/ 18.69."
+            ayuda="Suma del interés de todas las cuotas. Ejemplo: S/ 18.49."
           >
             {m(data.resumen.interesCuotas)}
           </Dato>
           <Dato
             etiqueta="Intereses totales"
-            ayuda="Interés de gracia más interés de las cuotas. Ejemplo: S/ 21.96."
+            ayuda="Interés de gracia más interés de las cuotas. Ejemplo: S/ 21.76."
           >
             {m(data.resumen.interesesTotales)}
           </Dato>
           <Dato
             etiqueta="Cuota fija"
-            ayuda="Lo que se paga cada mes; la última se ajusta. Ejemplo: S/ 93.25."
+            ayuda="Cuota mensual; la última se ajusta por redondeo. Ejemplo: S/ 93.18."
           >
             {m(data.resumen.cuotaFija)}
           </Dato>
-          <Dato etiqueta="TCEA" ayuda="Costo anual real para el cliente, sobre el precio contado. Ejemplo: 77.35 %.">
+          <Dato etiqueta="TCEA" ayuda="Costo anual real para el cliente, sobre el precio contado. Ejemplo: 77.64 %.">
             {formatearPorcentajeApi(data.resumen.tceaPorcentaje)}
           </Dato>
           <Dato
             etiqueta="TIR diaria"
-            ayuda="Tasa diaria que iguala las cuotas con el precio contado. Ejemplo: 0.0015927361."
+            ayuda="Tasa diaria que iguala las cuotas con el precio contado. Ejemplo: 0.0015972881."
           >
             {data.resumen.tirDiaria}
           </Dato>
@@ -196,9 +197,9 @@ export function D05Detalle() {
           columnas={[
             'Cuota',
             'Vence',
-            'Días',
+            'Días financieros',
             'Saldo inicial',
-            'Interés',
+            'Interés Compensatorio',
             'Amortización',
             'Cuota',
             'Saldo final',
@@ -229,9 +230,8 @@ export function D05Detalle() {
           ))}
         </Tabla>
         <p className="mt-2 text-xs text-gray-500">
-          Interés = Red(saldo inicial × [(1 + TEP)^(días/p) − 1]), con los días reales del período.
-          Amortización = cuota − interés. Saldo final = saldo inicial − amortización. La última
-          cuota es el saldo más su interés, para que el saldo final sea cero.
+          Interés = Red(saldo inicial × [(1 + TEP)^(días/p) − 1]). {data.resumen.convencionCuotas === 'MES_30' ? 'Cada cuota mensual usa 30 días financieros; la gracia y el atraso usan días reales.' : 'Este cronograma conserva la convención de días reales con la que fue registrado.'}
+          Amortización = cuota − interés. Saldo final = saldo inicial − amortización. La última cuota es el saldo pendiente más su interés, para terminar con saldo cero.
         </p>
       </Tarjeta>
       <Tarjeta titulo="Flujo de caja de la tienda">

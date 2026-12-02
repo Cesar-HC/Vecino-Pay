@@ -56,3 +56,8 @@ Todo lo demás (nombres, estructura interna, librerías menores, refactors, esti
 - `npm run demo`: API en :3000 y web en :8080. `npm run dev:api` y `npm run dev:web`: desarrollo local.
 - `npm test`: unitarias. `npm run test:integracion`: API contra `vecinopay_test`. `npm run test:e2e`: navegador contra `vecinopay_e2e`.
 - `npm run db:verificar`: compara la base con el informe. `npm run db:recrear -- --confirmar`: borra y recarga `vecinopay`.
+
+
+### Convención mensual vigente (2026-12-01)
+
+Las nuevas compras en cuotas usan meses de 30 días financieros y año de 360 días: T_k = 30k y t_k = g + 30k para el cronograma, TCEA y VAN. La gracia g, el pago único y la mora conservan días reales del calendario. Las fechas de vencimiento siguen avanzando por meses del calendario. La última cuota ajusta los céntimos de redondeo. Cada compra guarda su convención (MES_30); los contratos anteriores conservan REAL_360 y sus importes originales. Esta decisión sustituye la regla anterior de meses reales para las nuevas cuotas.

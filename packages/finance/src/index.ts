@@ -8,6 +8,7 @@ export * from './errores';
 export * from './indicadores';
 export * from './listado';
 export * from './pago';
+export * from './liquidacion-credito';
 export * from './resumen';
 export * from './tasas';
 export * from './validaciones';

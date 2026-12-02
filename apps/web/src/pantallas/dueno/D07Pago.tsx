@@ -1,10 +1,11 @@
+import { TablaCalculoDeuda } from './TablaCalculoDeuda';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente';
 import { MONTO_DIGITADO } from '../../lib/entrada';
-import { formatearFecha, formatearMonto, formatearTasa } from '../../lib/formato';
+import { formatearFecha, formatearMonto } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
 import {
   Ayuda,
@@ -15,58 +16,13 @@ import {
   claseEntrada,
   Dato,
   Franja,
-  Insignia,
   mensajeError,
   PanelError,
   Tabla,
   Tarjeta,
-  Vacio,
 } from '../../ui/base';
 
-export function D07Lista() {
-  const { sesion } = useSesion();
-  const tienda = sesion?.tienda?.id;
-  const listados = useQuery({ queryKey: ['listados', tienda, ''], queryFn: () => api.listados() });
-  const clientes = useQuery({ queryKey: ['clientes', tienda, ''], queryFn: () => api.clientes() });
-  if (listados.isLoading) return <Cargando />;
-  if (listados.error) return <PanelError error={listados.error} reintentar={listados.refetch} />;
-  const pendientes = listados.data?.items.filter((l) => l.estadoEfectivo !== 'PAGADO') ?? [];
-  const cliente = (id: string) => clientes.data?.items.find((c) => c.id === id);
-  return (
-    <>
-      <h1 className="text-2xl font-bold text-vecino-oscuro">Registrar pago</h1>
-      <Tarjeta>
-        {!pendientes.length && <Vacio texto="No hay listados por cobrar." />}
-        {pendientes.length > 0 && (
-          <Tabla columnas={['Número', 'Cliente', 'Fecha de pago', 'Total', 'Estado', '']}>
-            {pendientes.map((l) => {
-              const c = cliente(l.clienteId);
-              return (
-                <tr key={l.id}>
-                  <Celda>{l.numero}</Celda>
-                  <Celda>{c ? `${c.nombres} ${c.apellidos}` : '—'}</Celda>
-                  <Celda>{formatearFecha(l.fechaPago)}</Celda>
-                  <Celda derecha>{c ? formatearMonto(l.total, c.moneda) : '—'}</Celda>
-                  <Celda>
-                    <Insignia estado={l.estadoEfectivo} />
-                  </Celda>
-                  <Celda>
-                    <Link
-                      className="font-medium text-vecino-oscuro underline"
-                      to={`/dueno/listados/${l.id}/pago`}
-                    >
-                      Registrar
-                    </Link>
-                  </Celda>
-                </tr>
-              );
-            })}
-          </Tabla>
-        )}
-      </Tarjeta>
-    </>
-  );
-}
+export { SeguimientoPagos as D07Lista } from './SeguimientoPagos';
 
 const MEDIOS = ['Efectivo', 'Yape', 'Plin', 'Transferencia'];
 
@@ -78,18 +34,23 @@ export function D07Pago() {
   const enviando = useRef(false);
   const listado = useQuery({ queryKey: ['listado', tienda, id], queryFn: () => api.listado(id) });
   const pagado = listado.data?.estado === 'PAGADO';
-  // La fecha y la hora son siempre las del servidor (decisión de Adrián): cambian solas al cruzar las 17:00.
+  const [fechaPago, setFechaPago] = useState('');
+  const [horaPago, setHoraPago] = useState('');
+  const salud = useQuery({ queryKey: ['salud'], queryFn: api.salud });
+  useEffect(() => {
+    if (salud.data) {
+      setFechaPago(f => f || salud.data.fechaLima);
+      setHoraPago(h => h || salud.data.horaLima.slice(0, 5));
+    }
+  }, [salud.data]);
+  // La liquidación y el registro usan la misma fecha y hora elegidas.
   const liquidacion = useQuery({
-    queryKey: ['liquidacion', tienda, id],
-    queryFn: () => api.liquidacion(id),
-    enabled: !!listado.data && !pagado,
+    queryKey: ['liquidacion', tienda, id, fechaPago, horaPago],
+    queryFn: () => api.liquidacion(id, fechaPago, horaPago),
+    enabled: !!listado.data && !pagado && !!fechaPago && !!horaPago,
     refetchInterval: 60000,
   });
-  const cliente = useQuery({
-    queryKey: ['cliente', tienda, listado.data?.clienteId],
-    queryFn: () => api.cliente(listado.data?.clienteId as string),
-    enabled: !!listado.data,
-  });
+
 
   const [monto, setMonto] = useState('');
   const [tocado, setTocado] = useState(false);
@@ -104,6 +65,8 @@ export function D07Pago() {
     mutationFn: () =>
       api.pagar(id, {
         montoPagado: monto,
+        fechaPago,
+        horaPago,
         medioPago: medio,
         ...(operacion ? { numeroOperacion: operacion } : {}),
       }),
@@ -182,7 +145,7 @@ export function D07Pago() {
   const correcto = rechazo?.detalles.totalALaFecha as string | undefined;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    if (!montoValido || enviando.current) return;
+    if (!montoValido || !fechaPago || !horaPago || liquidacion.isFetching || !liquidacion.data || enviando.current) return;
     enviando.current = true;
     pagar.mutate();
   };
@@ -194,6 +157,15 @@ export function D07Pago() {
       <p className="text-sm text-gray-600">
         {l.cliente} · fecha de pago {formatearFecha(l.fechaPago)}
       </p>
+      <Tarjeta titulo="Fecha del pago"><div className="grid gap-3 sm:grid-cols-2">
+              <Campo etiqueta="Fecha de pago" ayuda="La mora y el total se calculan para esta fecha.">
+                {(cid) => <input id={cid} type="date" min={l.fechaCorte} className={claseEntrada} value={fechaPago} onChange={e => { setFechaPago(e.target.value); setTocado(false); pagar.reset(); }} />}
+              </Campo>
+              <Campo etiqueta="Hora de pago" ayuda="Hora de Lima. Después de las 17:00, cuenta como del día siguiente.">
+                {(cid) => <input id={cid} type="time" step={60} className={claseEntrada} value={horaPago} onChange={e => { setHoraPago(e.target.value); setTocado(false); pagar.reset(); }} />}
+              </Campo>
+
+      </div></Tarjeta>
       {pagar.error && <Franja tipo="error">{mensajeError(pagar.error)}</Franja>}
       {liquidacion.error && (
         <PanelError error={liquidacion.error} reintentar={liquidacion.refetch} />
@@ -203,20 +175,6 @@ export function D07Pago() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Tarjeta titulo="Datos del pago">
             <form onSubmit={enviar} noValidate className="space-y-3">
-              <div>
-                <p className="flex items-center text-sm font-medium text-gray-700">
-                  Fecha y hora real de pago
-                  <Ayuda texto="La toma el servidor y no se puede editar. Después de las 17:00, el pago cuenta como del día siguiente. Ejemplo: 26/09/2026 17:30 cuenta como del 27/09/2026." />
-                </p>
-                <p className="tabular-nums">
-                  {formatearFecha(q.fechaReal)} {q.horaReal}
-                </p>
-                {q.fechaOperativaPago !== q.fechaReal && (
-                  <p className="text-xs text-amber-800">
-                    Después de las 17:00: cuenta como del {formatearFecha(q.fechaOperativaPago)}.
-                  </p>
-                )}
-              </div>
               <Campo
                 etiqueta="Monto pagado"
                 ayuda="Debe ser el total exacto a la fecha: no se aceptan pagos parciales ni mayores."
@@ -276,7 +234,7 @@ export function D07Pago() {
                 )}
               </Campo>
               {/* Nunca se bloquea por el monto: el rechazo debe quedar en la auditoría. */}
-              <Boton type="submit" disabled={pagar.isPending || !montoValido} className="w-full">
+              <Boton type="submit" disabled={pagar.isPending || !montoValido || !fechaPago || !horaPago || liquidacion.isFetching} className="w-full">
                 Registrar pago
               </Boton>
             </form>
@@ -285,36 +243,33 @@ export function D07Pago() {
             <Tarjeta titulo="Total a la fecha">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <Dato
-                  etiqueta="Total del listado"
-                  ayuda="Lo que debía pagarse en la fecha de pago, sin mora. Ejemplo: S/ 228.42."
+                  etiqueta="Capital"
+                  ayuda="La mora se aplica al capital, sin incluir intereses."
                 >
-                  {m(l.total)}
+                  {m(q.imputacion.capital)}
+                </Dato>
+                <Dato etiqueta="Interés compensatorio" ayuda="Calculado desde el inicio de cada compra hasta la fecha efectiva del pago.">
+                  {m(q.imputacion.interes)}
                 </Dato>
                 <Dato
                   etiqueta="Días de mora"
-                  ayuda="Días exactos desde la fecha de pago hasta hoy. Ejemplo: del 26/09 al 01/10 son 5."
+                  ayuda="Días exactos entre el vencimiento y la fecha operativa del pago elegido."
                 >
                   {q.diasMora}
                 </Dato>
                 <Dato
                   etiqueta="Mora"
-                  ayuda="Se cobra por cada día de atraso sobre el total que debió pagarse. Ejemplo: S/ 0.30 por 5 días."
+                  ayuda="Calculada sobre el capital por los días entre el vencimiento y el pago efectivo."
                 >
                   {m(q.mora)}
                 </Dato>
                 <Dato
                   etiqueta="Total a pagar"
-                  ayuda="Total del listado más la mora. Solo se acepta este monto exacto. Ejemplo: S/ 228.72."
+                  ayuda="Capital más interés compensatorio hasta el pago, más mora por el atraso."
                 >
                   <span className="text-lg font-bold text-vecino-oscuro">{m(q.totalALaFecha)}</span>
                 </Dato>
               </dl>
-              {q.diasMora > 0 && cliente.data && (
-                <p className="mt-2 text-xs text-gray-600">
-                  Mora = {m(l.total)} × [(1 + {formatearTasa(cliente.data.teaMora)})
-                  <sup>{q.diasMora}/360</sup> − 1] = {m(q.mora)}
-                </p>
-              )}
             </Tarjeta>
             <Tarjeta titulo="Imputación del pago">
               <p className="mb-2 flex items-center text-xs text-gray-600">
@@ -352,6 +307,7 @@ export function D07Pago() {
               </p>
             </Tarjeta>
           </div>
+          <div className="lg:col-span-2"><TablaCalculoDeuda liquidacion={q} moneda={l.moneda} vencimiento={l.fechaPago} /></div>
         </div>
       )}
     </>

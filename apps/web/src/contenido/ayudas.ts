@@ -11,7 +11,7 @@ export const T12 = {
   fechaCortePago:
     'El corte cierra el ciclo a las 17:00 y genera el listado. Lo registrado después de esa hora cuenta como del día siguiente. La fecha de pago es el primer día de pago después del corte.',
   modalidad:
-    'Fin de mes: un solo pago con interés por los días desde la compra. En cuotas: método francés con gracia total.',
+    'Pago único: un solo pago con interés por los días desde la compra. En cuotas: método francés con gracia total.',
   numeroCuotas: 'De 1 al máximo de meses pactado con el cliente.',
   interesEstimado:
     'Capital por [(1 + TEP) elevado a días/p, menos 1]: días exactos hasta la fecha de pago y p, los días de la tasa.',

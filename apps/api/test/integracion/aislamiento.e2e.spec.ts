@@ -82,7 +82,7 @@ beforeAll(async () => {
   b = await p.crearTienda('Tienda B', admin, rosa);
   const dni = dniUnico();
   clienteA = (await p.post('/clientes', a.token, LUIS(dni)).expect(201)).body.id;
-  await p.post('/clientes', b.token, LUIS(dni)).expect(201); // Mismo DNI en otra tienda.
+  await p.post('/clientes', b.token, LUIS(dniUnico())).expect(201); // Cuenta propia para cada cliente.
   compraA = (
     await p
       .post('/compras', a.token, { clienteId: clienteA, modalidad: 'FIN_MES', items: [{ productoId: a.productos.P001, cantidad: '1' }] })
@@ -322,17 +322,13 @@ describe('auditoría de cada mutación', () => {
 
 describe('cliente con cuotas y compras por listar', () => {
   const PROHIBIDOS = ['"van"', 'montoContado', 'monto_contado', 'cokTea', 'cok_tea', 'precioContado', 'precio_contado', 'subtotalContado', 'tirDiaria', 'sumaValorActual', 'valorActual', 'compraId'];
-  const activar = async (dni: string, codigo: string) => {
-    const clave = 'Clave#2026';
-    await p.post('/auth/activar', undefined, { dni, codigo, celular: '999888777', password: clave, passwordConfirmacion: clave, aceptaDatos: true }).expect(201);
-    return p.login(dni, clave, 'CLIENTE');
-  };
+  const ingresar = (dni: string, clave: string) => p.login(dni, clave, 'CLIENTE');
 
   it('/mi/* no revela datos de la tienda, con un listado de cuota emitido', async () => {
     p.reloj.fijar('2026-09-10T10:00:00');
     const dni = dniUnico();
     const c = (await p.post('/clientes', a.token, { ...MARIA(dni), diaCorte: 17, diaPago: 22 }).expect(201)).body;
-    const token = await activar(dni, c.codigoActivacion);
+    const token = await ingresar(dni, 'Clave#2026');
     await p.post('/compras', a.token, { clienteId: c.id, modalidad: 'CUOTAS', numCuotas: 3, items: [{ productoId: a.productos.P012, cantidad: '1' }] }).expect(201);
     p.reloj.fijar('2026-10-17T17:00:01');
     await p.post('/cortes/ejecutar', admin).expect(200);
@@ -355,7 +351,7 @@ describe('cliente con cuotas y compras por listar', () => {
     p.reloj.fijar('2026-09-12T10:00:00');
     const dni = dniUnico();
     const c = (await p.post('/clientes', a.token, { ...LUIS(dni), diaCorte: 18, diaPago: 19 }).expect(201)).body;
-    const token = await activar(dni, c.codigoActivacion);
+    const token = await ingresar(dni, 'Clave#2026');
     expect((await p.get('/mi/resumen', token).expect(200)).body.proximoPago).toBeNull();
 
     await p.post('/compras', a.token, { clienteId: c.id, modalidad: 'FIN_MES', items: [{ productoId: a.productos.P001, cantidad: '1' }] }).expect(201);
@@ -424,7 +420,8 @@ describe('concurrencia', () => {
     expect(await p.bd.listado_item.count({ where: { listado_id: BigInt(listados[0].id) } })).toBe(1);
 
     p.reloj.fijar('2026-09-17T10:00:00');
-    const cuerpo = { montoPagado: listados[0].total, medioPago: 'Efectivo' };
+    const liquidacion = (await p.get(`/listados/${listados[0].id}/liquidacion`, c.token).expect(200)).body;
+    const cuerpo = { montoPagado: liquidacion.totalALaFecha, medioPago: 'Efectivo' };
     const pagos = await Promise.all([
       p.post(`/listados/${listados[0].id}/pago`, c.token, cuerpo),
       p.post(`/listados/${listados[0].id}/pago`, c.token, cuerpo),

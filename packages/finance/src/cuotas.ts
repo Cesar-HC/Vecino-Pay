@@ -8,6 +8,8 @@ import {
   validarMontoPositivo,
 } from './validaciones';
 
+export type ConvencionCuotas = 'MES_30' | 'REAL_360';
+
 /** 6.3j: P' = Red(P·(1 + TEP)^(g/p)), anualidad diferida con g días de gracia total. */
 export function capitalCapitalizado(p: Entrada, tasa: Tasa, g: number): Dec {
   validarDias(g, 'Los días de gracia');
@@ -15,7 +17,7 @@ export function capitalCapitalizado(p: Entrada, tasa: Tasa, g: number): Dec {
 }
 
 /**
- * 6.3j: R = Red(P' / Σ (1 + TEP)^(−T_k/p)). Es el FRC del curso generalizado a días reales: si cada período
+ * 6.3j: R = Red(P' / Σ (1 + TEP)^(−T_k/p)). Es el FRC por factores de descuento: si cada período
  * tuviera los mismos días que la TEP, la suma sería [1 − (1+i)^−n]/i y R = P'·i(1+i)^n/[(1+i)^n − 1].
  */
 export function cuotaFrancesa(capital: Entrada, tasa: Tasa, dias: number[]) {
@@ -42,8 +44,8 @@ export interface FilaCronograma {
 }
 
 /**
- * PlanDeCuotas (Figura 37, 6.3j): gracia total, cuota francesa con días exactos y cronograma.
- * El interés de cada fila usa los días reales del período, no la TEM. La última cuota es saldo más interés.
+ * PlanDeCuotas (Figura 37, 6.3j): gracia con días reales, cuota francesa mensual de 30 días y fechas de calendario.
+ * Cada cuota nueva usa 30 días financieros. REAL_360 conserva los contratos anteriores. La última cuota cierra el saldo.
  */
 export function planDeCuotas(a: {
   p: Entrada;
@@ -51,6 +53,9 @@ export function planDeCuotas(a: {
   n: number;
   fechaOperativa: string;
   fechaPago: string;
+  diaPago?: number;
+  /** Meses financieros de 30 días; REAL_360 reproduce contratos históricos. */
+  convencion?: ConvencionCuotas;
 }) {
   validarMontoPositivo(a.p, 'El monto de la compra');
   validarEntero(a.n, 'El número de cuotas');
@@ -66,8 +71,9 @@ export function planDeCuotas(a: {
   }
   const p = aDec(a.p);
   const capital = capitalCapitalizado(p, a.tasa, g);
-  const vencimientos = Array.from({ length: a.n }, (_, i) => sumarMeses(a.fechaPago, i + 1));
-  const dias = vencimientos.map((f) => diasEntre(a.fechaPago, f));
+  const vencimientos = Array.from({ length: a.n }, (_, i) => sumarMeses(a.fechaPago, i + 1, a.diaPago));
+  const convencion = a.convencion ?? 'MES_30';
+  const dias = vencimientos.map((f, i) => convencion === 'MES_30' ? 30 * (i + 1) : diasEntre(a.fechaPago, f));
   const { cuota: cuotaFija, sumaFactores } = cuotaFrancesa(capital, a.tasa, dias);
 
   const filas: FilaCronograma[] = [];
@@ -80,7 +86,7 @@ export function planDeCuotas(a: {
     const amortizacion = ultima ? saldo : cuotaFija.minus(interes);
     const cuota = ultima ? saldo.plus(interes) : cuotaFija;
     const saldoFinal = saldo.minus(amortizacion);
-    if (!cuota.gt(0) || saldoFinal.isNegative()) {
+    if (!cuota.gt(0) || interes.isNegative() || amortizacion.isNegative() || saldoFinal.isNegative()) {
       throw new ErrorFinanciero(
         'MONTO',
         `El monto de la compra es demasiado pequeño para dividirlo en ${a.n} cuotas.`,
@@ -105,6 +111,7 @@ export function planDeCuotas(a: {
   const suma = (f: (x: FilaCronograma) => Dec) => filas.reduce((s, x) => s.plus(f(x)), new Dec(0));
   const totalCuotas = suma((x) => x.cuota);
   return {
+    convencion,
     g,
     capitalCapitalizado: capital,
     interesGracia: capital.minus(p),

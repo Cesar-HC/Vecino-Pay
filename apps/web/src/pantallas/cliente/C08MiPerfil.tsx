@@ -146,24 +146,21 @@ export default function C08MiPerfil() {
               TEA {formatearTasaResumida(perfil.tasaMora.valor)}
             </span>
           </div>
+
           <div className="flex justify-between py-1 border-b border-gray-50">
             <span className="text-gray-500">Día de corte del ciclo:</span>
             <span className="font-medium text-gray-900">Día {perfil.diaCorte} de cada mes</span>
           </div>
           <div className="flex justify-between py-1 border-b border-gray-50">
+            <span className="text-gray-500">Día de pago del ciclo:</span>
+            <span className="font-medium text-gray-900">Día {perfil.diaPago} de cada mes</span>
+          </div>
+          <div className="flex justify-between py-1 border-b border-gray-50">
             <span className="text-gray-500">Hora de corte fija:</span>
             <span className="font-mono text-gray-900">{perfil.horaCorte}</span>
           </div>
-          <div className="flex justify-between py-1 border-b border-gray-50">
-            <span className="text-gray-500">Día límite de pago:</span>
-            <span className="font-medium text-vecino-primario">
-              Día {perfil.diaPago} de cada mes
-            </span>
-          </div>
-          <div className="flex justify-between py-1">
-            <span className="text-gray-500">Plazo máximo en cuotas:</span>
-            <span className="text-gray-900">{perfil.maxMeses} meses</span>
-          </div>
+
+
         </div>
 
         <p className="mt-3 text-xs text-gray-400">

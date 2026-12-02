@@ -47,7 +47,7 @@ const esquema = z
       .refine(mayorQueCero, 'El precio contado debe ser mayor que cero.'),
     precioLista: z
       .string()
-      .min(1, 'Escribe el precio de lista.')
+      .min(1, 'Escribe el precio base al crédito.')
       .regex(PRECIO, 'Escribe el precio solo con números y hasta 2 decimales. Ejemplo: 27.50.'),
     permiteFinMes: z.boolean(),
     permiteCuotas: z.boolean(),
@@ -59,7 +59,7 @@ const esquema = z
       !listaMenorQueContado(d.precioContado, d.precioLista),
     {
       path: ['precioLista'],
-      message: 'El precio de lista debe ser mayor o igual que el precio contado.',
+      message: 'El precio base al crédito debe ser mayor o igual que el precio contado.',
     },
   )
   .refine((d) => d.permiteFinMes || d.permiteCuotas, {
@@ -248,8 +248,8 @@ function Formulario({
           )}
         </Campo>
         <Campo
-          etiqueta="Precio de lista (S/)"
-          ayuda="Lo que cobras al fiado. Debe ser mayor o igual que el precio contado."
+          etiqueta="Precio base al crédito (S/)"
+          ayuda="Precio base de la compra al fiado, antes de intereses. Debe ser mayor o igual que el precio contado."
           error={errors.precioLista?.message}
         >
           {(id) => (
@@ -281,10 +281,10 @@ function Formulario({
       <fieldset className="space-y-1">
         <legend className="flex items-center text-sm font-medium text-gray-700">
           Modalidades de venta
-          <Ayuda texto="Cómo se puede vender: a fin de mes, en cuotas o de ambas formas. Ejemplo: una olla en cuotas y el arroz a fin de mes." />
+          <Ayuda texto="Cómo se puede vender: con pago único, en cuotas o de ambas formas. Ejemplo: una olla en cuotas y el arroz con pago único." />
         </legend>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('permiteFinMes')} /> A fin de mes
+          <input type="checkbox" {...register('permiteFinMes')} /> Pago único
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" {...register('permiteCuotas')} /> En cuotas
@@ -353,7 +353,7 @@ export default function D02Productos() {
           {error && <PanelError error={error} reintentar={refetch} />}
           {data && !data.items.length && <Vacio texto="No hay productos con ese criterio." />}
           {data && data.items.length > 0 && (
-            <Tabla columnas={['Código', 'Nombre', 'Contado', 'Lista', 'Modalidades', 'Estado']}>
+            <Tabla columnas={['Código', 'Nombre', 'Contado', 'Precio base al crédito', 'Modalidades', 'Estado']}>
               {data.items.map((p) => (
                 <tr key={p.id} className={elegido?.id === p.id ? 'bg-vecino/5' : ''}>
                   <Celda>{p.codigo}</Celda>
@@ -369,7 +369,7 @@ export default function D02Productos() {
                   <Celda derecha>{formatearMonto(p.precioContado)}</Celda>
                   <Celda derecha>{formatearMonto(p.precioLista)}</Celda>
                   <Celda>
-                    {[p.permiteFinMes && 'Fin de mes', p.permiteCuotas && 'Cuotas']
+                    {[p.permiteFinMes && 'Pago único', p.permiteCuotas && 'Cuotas']
                       .filter(Boolean)
                       .join(', ')}
                   </Celda>

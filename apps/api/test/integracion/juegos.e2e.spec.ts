@@ -177,35 +177,35 @@ describe('Escenarios de pago (T17)', () => {
     const { listado } = await cicloConListado();
     p.reloj.fijar('2026-09-26T17:30:00');
     const l = (await p.get(`/listados/${listado}/liquidacion`, dueno).expect(200)).body;
-    expect([l.diasMora, l.mora, l.totalALaFecha]).toEqual([1, '0.06', '228.48']);
+    expect([l.diasMora, l.mora, l.totalALaFecha]).toEqual([1, '0.06', '228.71']);
     expect([l.fechaReal, l.horaReal, l.fechaOperativaPago]).toEqual(['2026-09-26', '17:30:00', '2026-09-27']);
-    expect(l.imputacion).toEqual({ mora: '0.06', interes: '4.80', capital: '223.62' });
+    expect(l.imputacion).toEqual({ mora: '0.06', interes: '5.03', capital: '223.62' });
     expect(l.disponibleDespues).toBe('500.00');
-    const r = await pagar(listado, '228.48').expect(201);
+    const r = await pagar(listado, '228.71').expect(201);
     expect(r.body.imputacion.mora).toBe('0.06');
     expect(r.body.pago.fecha).toBe('2026-09-26');
     const d = (await p.get(`/listados/${listado}`, dueno)).body;
     expect(d.items[5]).toMatchObject({ orden: 6, tipo: 'MORA', fecha: '2026-09-27', dias: 1, capital: '0.00', interes: '0.00', mora: '0.06', total: '0.06' });
-    expect([d.totalMora, d.total, d.estado, d.fechaPagoReal]).toEqual(['0.06', '228.48', 'PAGADO', '2026-09-26']);
+    expect([d.totalMora, d.total, d.estado, d.fechaPagoReal]).toEqual(['0.06', '228.71', 'PAGADO', '2026-09-26']);
     const a = await p.bd.auditoria.findFirstOrThrow({ where: { tabla: 'pago', accion: 'ALTA', detalle: { contains: d.numero } }, orderBy: { id: 'desc' } });
     expect(a.detalle).toContain('"hora":"17:30:00"');
   });
 
-  it('01/10: rechaza 200.00 y 228.73; acepta 228.72 con mora 0.30; disponible 478.70; no se paga dos veces', async () => {
+  it('01/10: rechaza 200.00 y 228.73; acepta 229.90 con mora 0.30; disponible 478.70; no se paga dos veces', async () => {
     const { cliente, listado } = await cicloConListado();
     p.reloj.fijar('2026-09-20T17:45:00');
     await p.post('/compras', dueno, compra(cliente, [['P001', '1.300'], ['P004', '3']])).expect(201);
     p.reloj.fijar('2026-10-01T10:00:00');
 
-    expect((await p.get(`/clientes/${cliente}`, dueno)).body.deudaALaFecha).toBe('250.02');
+    expect((await p.get(`/clientes/${cliente}`, dueno)).body.deudaALaFecha).toBe('251.20');
     const parcial = await pagar(listado, '200.00').expect(422);
     expect(parcial.body.codigo).toBe('PAGO_NO_EXACTO');
-    expect(parcial.body.mensaje).toContain('228.72');
+    expect(parcial.body.mensaje).toContain('229.90');
     await pagar(listado, '228.73').expect(422);
     expect(await p.bd.pago.count({ where: { listado_id: BigInt(listado) } })).toBe(0);
 
-    const r = await pagar(listado, '228.72').expect(201);
-    expect(r.body.imputacion).toEqual({ mora: '0.30', interes: '4.80', capital: '223.62' });
+    const r = await pagar(listado, '229.90').expect(201);
+    expect(r.body.imputacion).toEqual({ mora: '0.30', interes: '5.98', capital: '223.62' });
     expect(r.body.pago.diasMora).toBe(5);
     expect(r.body.disponible).toBe('478.70');
     const c = (await p.get(`/clientes/${cliente}`, dueno)).body;
@@ -213,7 +213,7 @@ describe('Escenarios de pago (T17)', () => {
     const d = (await p.get(`/listados/${listado}`, dueno)).body;
     expect(d.items[5]).toMatchObject({ orden: 6, tipo: 'MORA', dias: 5, mora: '0.30' });
 
-    const otra = await pagar(listado, '228.72').expect(409);
+    const otra = await pagar(listado, '229.90').expect(409);
     expect(otra.body.codigo).toBe('LISTADO_YA_PAGADO');
   });
 });
@@ -239,19 +239,20 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     const compras = await p.bd.compra.count();
     const s = (await p.post('/compras/simular', dueno, cuerpo()).expect(200)).body;
     expect(s.cuotas).toMatchObject({
+      convencionCuotas: 'MES_30',
       g: 11,
       capitalCapitalizado: '261.07',
       interesGracia: '3.27',
-      cuotaFija: '93.25',
-      ultimaCuota: '93.26',
-      tceaPorcentaje: '77.35',
-      van: '20.01',
-      tirDiaria: '0.0015927361',
+      cuotaFija: '93.18',
+      ultimaCuota: '93.20',
+      tceaPorcentaje: '77.64',
+      van: '19.91',
+      tirDiaria: '0.0015972881',
       cokTea: '0.200000000',
-      sumaValorActual: '269.81',
+      sumaValorActual: '269.71',
     });
-    expect(s.cuotas.filas.map((f: { t: number }) => f.t)).toEqual([41, 72, 102]);
-    expect(s.cuotas.filas.map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.33', '89.91', '88.56']);
+    expect(s.cuotas.filas.map((f: { t: number }) => f.t)).toEqual([41, 71, 101]);
+    expect(s.cuotas.filas.map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.27', '89.89', '88.55']);
     expect(s.lineas).toHaveLength(2);
     expect(s.limite).toMatchObject({ aceptada: true, limite: '600.00', su: '0.00', usoActualPorcentaje: '0.0', usoConCompraPorcentaje: '43.0' });
     expect(await p.bd.compra.count()).toBe(compras);
@@ -262,26 +263,27 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     compraId = r.body.id;
     expect([r.body.montoLista, r.body.montoContado]).toEqual(['257.80', '249.80']);
     const k = (await p.get(`/compras/${compraId}/cronograma`, dueno).expect(200)).body;
-    expect(k.filas.map((f: { diasPeriodo: number }) => f.diasPeriodo)).toEqual([30, 31, 30]);
-    expect(k.filas.map((f: { monto: string }) => f.monto)).toEqual(['93.25', '93.25', '93.26']);
-    expect(k.filas.map((f: { saldoFinal: string }) => f.saldoFinal)).toEqual(['176.96', '90.11', '0.00']);
+    expect(k.resumen.convencionCuotas).toBe('MES_30');
+    expect(k.filas.map((f: { diasPeriodo: number }) => f.diasPeriodo)).toEqual([30, 30, 30]);
+    expect(k.filas.map((f: { monto: string }) => f.monto)).toEqual(['93.18', '93.18', '93.20']);
+    expect(k.filas.map((f: { saldoFinal: string }) => f.saldoFinal)).toEqual(['177.03', '90.05', '0.00']);
     expect(k.filas.map((f: { vence: string }) => f.vence)).toEqual(['2026-10-26', '2026-11-26', '2026-12-26']);
-    expect(k.filas.map((f: { saldoInicial: string }) => f.saldoInicial)).toEqual(['261.07', '176.96', '90.11']);
-    expect(k.filas.map((f: { interes: string }) => f.interes)).toEqual(['9.14', '6.40', '3.15']);
-    expect(k.filas.map((f: { amortizacion: string }) => f.amortizacion)).toEqual(['84.11', '86.85', '90.11']);
+    expect(k.filas.map((f: { saldoInicial: string }) => f.saldoInicial)).toEqual(['261.07', '177.03', '90.05']);
+    expect(k.filas.map((f: { interes: string }) => f.interes)).toEqual(['9.14', '6.20', '3.15']);
+    expect(k.filas.map((f: { amortizacion: string }) => f.amortizacion)).toEqual(['84.04', '86.98', '90.05']);
     expect(k.flujoCaja.filas[0].flujo).toBe('-249.80');
-    expect(k.flujoCaja.filas.slice(1).map((f: { t: number }) => f.t)).toEqual([41, 72, 102]);
+    expect(k.flujoCaja.filas.slice(1).map((f: { t: number }) => f.t)).toEqual([41, 71, 101]);
     expect(k.flujoCaja.cokTea).toBe('0.200000000');
     expect(k.compra.moneda).toBe('PEN');
     expect(k.compra.clienteId).toBe(maria);
-    expect(k.totales).toEqual({ interes: '18.69', amortizacion: '261.07', monto: '279.76' });
-    expect(k.resumen).toMatchObject({ interesesTotales: '21.96', tirDiaria: '0.0015927361', tceaPorcentaje: '77.35', van: '20.01' });
-    expect(k.flujoCaja.filas.slice(1).map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.33', '89.91', '88.56']);
-    expect(k.flujoCaja.sumaValorActual).toBe('269.81');
+    expect(k.totales).toEqual({ interes: '18.49', amortizacion: '261.07', monto: '279.56' });
+    expect(k.resumen).toMatchObject({ interesesTotales: '21.76', tirDiaria: '0.0015972881', tceaPorcentaje: '77.64', van: '19.91' });
+    expect(k.flujoCaja.filas.slice(1).map((f: { valorActual: string }) => f.valorActual)).toEqual(['91.27', '89.89', '88.55']);
+    expect(k.flujoCaja.sumaValorActual).toBe('269.71');
     expect(k.flujoCaja.cokVigenteCoincide).toBe(true);
   });
 
-  it('deuda a la fecha por HTTP: 261.07 antes de vencer y 270.27 al 28/10', async () => {
+  it('deuda a la fecha por HTTP: 261.07 antes de vencer y 270.45 al 28/10', async () => {
     const unaMaria = (await p.post('/clientes', dueno, MARIA(dniUnico())).expect(201)).body.id;
     const deuda = async () => (await p.get(`/clientes/${unaMaria}`, dueno).expect(200)).body;
     p.reloj.fijar('2026-09-15T10:35:00');
@@ -295,14 +297,14 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     expect((await deuda()).deudaALaFecha).toBe('261.07');
     p.reloj.fijar('2026-10-28T10:00:00');
     const vencida = await deuda();
-    expect(vencida.deudaALaFecha).toBe('270.27');
+    expect(vencida.deudaALaFecha).toBe('270.45');
     expect(vencida.su).toBe('257.80'); // La deuda no cambia la regla de SU.
     const [l] = await listadoDe(unaMaria);
-    await p.post(`/listados/${l.id}/pago`, dueno, { montoPagado: '93.31', medioPago: 'Yape' }).expect(201);
-    expect((await deuda()).deudaALaFecha).toBe('176.96');
+    await p.post(`/listados/${l.id}/pago`, dueno, { montoPagado: '93.42', medioPago: 'Yape' }).expect(201);
+    expect((await deuda()).deudaALaFecha).toBe('177.03');
   });
 
-  it('paga las tres cuotas: 176.96, 90.11 con mora 0.12, y 0.00', async () => {
+  it('paga las tres cuotas: 177.03, 90.05 con mora 0.12, y 0.00', async () => {
     const listadoEn = async (fecha: string) =>
       (await listadoDe(maria)).find((l) => l.fechaCorte === fecha) as { id: string };
     const items = async (id: string) => (await p.get(`/listados/${id}`, dueno)).body.items[0];
@@ -312,26 +314,26 @@ describe('Juego 2 (T18 a T20, T22)', () => {
 
     await cortar('2026-10-20T17:00:01');
     const l1 = await listadoEn('2026-10-20');
-    expect(await items(l1.id)).toMatchObject({ tipo: 'CUOTA', capital: '84.11', interes: '9.14', total: '93.25', dias: 30 });
+    expect(await items(l1.id)).toMatchObject({ tipo: 'CUOTA', capital: '84.04', interes: '9.14', total: '93.18', dias: 30 });
     p.reloj.fijar('2026-10-26T10:00:00');
-    await p.post(`/listados/${l1.id}/pago`, dueno, { montoPagado: '93.25', medioPago: 'Yape' }).expect(201);
+    await p.post(`/listados/${l1.id}/pago`, dueno, { montoPagado: '93.18', medioPago: 'Yape' }).expect(201);
     const c1 = (await p.get(`/clientes/${maria}`, dueno)).body;
-    expect([c1.su, c1.disponible]).toEqual(['176.96', '423.04']);
+    expect([c1.su, c1.disponible]).toEqual(['177.03', '422.97']);
 
     await cortar('2026-11-20T17:00:01');
     const l2 = await listadoEn('2026-11-20');
-    expect(await items(l2.id)).toMatchObject({ capital: '86.85', interes: '6.40', total: '93.25', dias: 31 });
+    expect(await items(l2.id)).toMatchObject({ capital: '86.98', interes: '6.20', total: '93.18', dias: 30 });
     p.reloj.fijar('2026-11-30T10:00:00');
-    const r2 = await p.post(`/listados/${l2.id}/pago`, dueno, { montoPagado: '93.37', medioPago: 'Efectivo' }).expect(201);
-    expect(r2.body.imputacion).toEqual({ mora: '0.12', interes: '6.40', capital: '86.85' });
+    const r2 = await p.post(`/listados/${l2.id}/pago`, dueno, { montoPagado: '93.69', medioPago: 'Efectivo' }).expect(201);
+    expect(r2.body.imputacion).toEqual({ mora: '0.11', interes: '6.60', capital: '86.98' });
     expect(r2.body.pago.diasMora).toBe(4);
-    expect((await p.get(`/clientes/${maria}`, dueno)).body.su).toBe('90.11');
+    expect((await p.get(`/clientes/${maria}`, dueno)).body.su).toBe('90.05');
 
     await cortar('2026-12-20T17:00:01');
     const l3 = await listadoEn('2026-12-20');
-    expect(await items(l3.id)).toMatchObject({ capital: '90.11', interes: '3.15', total: '93.26' });
+    expect(await items(l3.id)).toMatchObject({ capital: '90.05', interes: '3.15', total: '93.20' });
     p.reloj.fijar('2026-12-26T10:00:00');
-    await p.post(`/listados/${l3.id}/pago`, dueno, { montoPagado: '93.26', medioPago: 'Plin' }).expect(201);
+    await p.post(`/listados/${l3.id}/pago`, dueno, { montoPagado: '93.20', medioPago: 'Plin' }).expect(201);
     const c3 = (await p.get(`/clientes/${maria}`, dueno)).body;
     expect([c3.su, c3.disponible]).toEqual(['0.00', '600.00']);
     expect((await p.get(`/compras/${compraId}`, dueno)).body.estado).toBe('PAGADA');

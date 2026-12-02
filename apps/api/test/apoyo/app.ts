@@ -114,6 +114,7 @@ export class Prueba {
 export const dniUnico = () => `${Date.now()}${Math.floor(Math.random() * 90 + 10)}`.slice(-8);
 
 export const LUIS = (dni: string) => ({
+  password: 'Clave#2026',
   dni,
   nombres: 'Luis',
   apellidos: 'Quispe',
@@ -128,6 +129,7 @@ export const LUIS = (dni: string) => ({
 });
 
 export const MARIA = (dni: string) => ({
+  password: 'Clave#2026',
   dni,
   nombres: 'María',
   apellidos: 'Huamán',

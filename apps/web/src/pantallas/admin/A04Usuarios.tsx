@@ -159,7 +159,7 @@ function Formulario({ usuario, alTerminar }: { usuario: Usuario | null; alTermin
         </Campo>
         <Campo
           etiqueta="Usuario"
-          ayuda="Correo con el que ingresa la persona. Una cuenta de cliente usa su DNI y solo nace al activarla."
+          ayuda="Correo con el que ingresa la persona. Una cuenta de cliente usa su DNI y se crea al registrarlo en la tienda."
           error={errors.username?.message}
         >
           {(id) => (

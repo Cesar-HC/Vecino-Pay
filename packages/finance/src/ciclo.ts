@@ -6,8 +6,6 @@ export interface Ciclo {
   fechaPago: string;
 }
 
-const dosDigitos = (n: number) => String(n).padStart(2, '0');
-
 /**
  * AsignarCiclo (Figura 31, Tabla 13). Trabaja con la fecha operativa, que ya aplica la hora de corte.
  * Día operativo <= corte: corte del mismo mes; si no, del mes siguiente.
@@ -21,10 +19,11 @@ export function asignarCiclo(a: {
   validarDiasCiclo(a.diaCorte, a.diaPago);
   validarFecha(a.fechaOperativa);
   const mes = a.fechaOperativa.slice(0, 7);
-  const dia = Number(a.fechaOperativa.slice(8));
-  const corteDelMes = `${mes}-${dosDigitos(a.diaCorte)}`;
-  const fechaCorte = dia <= a.diaCorte ? corteDelMes : sumarMeses(corteDelMes, 1);
-  const pagoDelMesDeCorte = `${fechaCorte.slice(0, 7)}-${dosDigitos(a.diaPago)}`;
-  const fechaPago = a.diaPago > a.diaCorte ? pagoDelMesDeCorte : sumarMeses(pagoDelMesDeCorte, 1);
+  const base = `${mes}-01`;
+  const corteDelMes = sumarMeses(base, 0, a.diaCorte);
+  const fechaCorte = a.fechaOperativa <= corteDelMes ? corteDelMes : sumarMeses(base, 1, a.diaCorte);
+  const baseCorte = `${fechaCorte.slice(0, 7)}-01`;
+  const pagoDelMesDeCorte = sumarMeses(baseCorte, 0, a.diaPago);
+  const fechaPago = pagoDelMesDeCorte > fechaCorte ? pagoDelMesDeCorte : sumarMeses(baseCorte, 1, a.diaPago);
   return { fechaCorte, fechaPago };
 }

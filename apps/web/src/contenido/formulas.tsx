@@ -16,7 +16,7 @@ export const TEMAS: Tema[] = [
     id: 'tasas',
     titulo: 'Conversión de tasas',
     explicacion:
-      'Toda tasa se lleva a una tasa efectiva del período (TEP) y se aplica con los días exactos: S = C × (1 + TEP)^(días a trasladar / días de la TEP). Si la tasa es nominal, se usa la tasa del período de capitalización, i\' = TN/m.',
+      'Toda tasa se lleva a una tasa efectiva del período (TEP). En cuotas se usan meses de 30 días financieros; en gracia y mora, días reales: S = C × (1 + TEP)^(días a trasladar / días de la TEP). Si la tasa es nominal, se usa la tasa del período de capitalización, i\' = TN/m.',
     formulas: [
       'Nominal a efectiva: TEP = (1 + TN/m)^n − 1, con m = p/c y n = días/c',
       'Efectiva a efectiva: TEP₂ = (1 + TEP₁)^(n₂/n₁) − 1',
@@ -64,13 +64,13 @@ export const TEMAS: Tema[] = [
   },
   {
     id: 'interes',
-    titulo: 'Interés a fin de mes',
+    titulo: 'Interés del pago único',
     explicacion:
       'Cada compra paga interés por sus días exactos, desde su fecha operativa hasta la fecha de pago. Se redondea compra por compra.',
     formulas: ['I = Red(P × [(1 + TEP)^(d/p) − 1])'],
     leyenda: [
       ['I', 'interés de la compra'],
-      ['P', 'capital de la compra, a precio de lista'],
+      ['P', 'capital de la compra, a precio base al crédito'],
       ['TEP', 'tasa efectiva pactada con el cliente'],
       ['p', 'días de esa tasa; 360 si es una TEA'],
       ['d', 'días exactos desde la fecha operativa hasta la fecha de pago'],
@@ -114,7 +114,7 @@ export const TEMAS: Tema[] = [
     id: 'cuotas',
     titulo: 'Cuotas con gracia',
     explicacion:
-      'En cuotas, el cliente no paga nada hasta la fecha de pago del ciclo. El interés de esos días se suma a la deuda, y luego se aplica el método francés con días exactos. La última cuota es el saldo más su interés.',
+      'La gracia usa días reales y su interés se suma al capital. Luego se aplica el método francés con meses de 30 días financieros. Los vencimientos conservan sus fechas del calendario. La última cuota es el saldo pendiente más su interés, ajustando los céntimos de redondeo.',
     formulas: [
       "P' = Red(P × (1 + TEP)^(g/p))",
       "R = Red(P' / Σ (1 + TEP)^(−Tk/p))",
@@ -122,12 +122,12 @@ export const TEMAS: Tema[] = [
       'Amortización k = R − Interés k; saldo final = saldo − Amortización k',
     ],
     leyenda: [
-      ['P', 'monto de la compra, a precio de lista'],
+      ['P', 'monto de la compra, a precio base al crédito'],
       ["P'", 'capital con el interés de la gracia'],
       ['g', 'días de gracia, desde la compra hasta la fecha de pago'],
       ['R', 'cuota fija'],
-      ['Tk', 'días desde la fecha de pago hasta la cuota k'],
-      ['días', 'días reales del período de cada cuota'],
+      ['Tk', '30 × k días financieros desde el inicio de las cuotas'],
+      ['días', '30 días financieros por cuota mensual'],
       ['TEP, p', "la tasa del cliente y sus días; con TNA 42 % c.m. es i' = 3.5 % cada 30 días"],
     ],
     caso: {
@@ -136,10 +136,10 @@ export const TEMAS: Tema[] = [
         "TNA 42 % c.m.: i' = 0.42/12 = 3.5 % por cada 30 días.",
         'Del 15/09 al 26/09 hay g = 11 días.',
         "P' = Red(257.80 × (1.035)^(11/30)) = 261.07; la gracia cuesta 3.27.",
-        'Tk = 30, 61 y 91 días; Σ (1.035)^(−Tk/30) = 2.7995334.',
-        'R = Red(261.07 / 2.7995334) = 93.25. Si todos los meses tuvieran 30 días, sería el FRC: 261.07 × 0.035 × 1.035³ / (1.035³ − 1) = 93.18.',
-        'Cuota 1: interés 9.14, amortización 84.11, saldo 176.96.',
-        'Cuota 3: saldo 90.11 más interés 3.15 = 93.26, y el saldo queda en 0.00.',
+        'Tk = 30, 60 y 90 días; Σ (1.035)^(−Tk/30) = 2.8016370.',
+        'R = Red(261.07 / 2.8016370) = 93.18. Equivale al FRC: 261.07 × 0.035 × 1.035³ / (1.035³ − 1) = 93.18.',
+        'Cuota 1: interés 9.14, amortización 84.04, saldo 177.03.',
+        'Cuota 3: saldo 90.05 más interés 3.15 = 93.20, y el saldo queda en 0.00.',
       ],
     },
   },
@@ -147,7 +147,7 @@ export const TEMAS: Tema[] = [
     id: 'tcea-van',
     titulo: 'TCEA y VAN',
     explicacion:
-      'La TCEA es el costo anual real para el cliente: la TIR que iguala sus cuotas con el precio contado, que es lo que en verdad recibe. Así el sobreprecio de lista también cuenta como costo del crédito. El VAN es lo que gana la tienda frente a cobrar al contado, descontando con su COK.',
+      'La TCEA es el costo anual real para el cliente: la TIR que iguala sus cuotas con el precio contado, que es lo que en verdad recibe. Así el sobreprecio base al crédito también cuenta como costo del crédito. El VAN es lo que gana la tienda frente a cobrar al contado, descontando con su COK.',
     formulas: [
       'Pc = Σ Cuota k / (1 + TIR)^tk',
       'TCEA = (1 + TIR)^360 − 1',
@@ -156,7 +156,7 @@ export const TEMAS: Tema[] = [
     leyenda: [
       ['Pc', 'precio contado de la compra, que es lo que el cliente recibe en realidad'],
       ['Cuota k', 'importe de la cuota k'],
-      ['tk', 'días desde la compra hasta la cuota k'],
+      ['tk', 'gracia real + 30 × k días financieros'],
       ['TIR', 'tasa interna de retorno diaria'],
       ['COK', 'costo de oportunidad del capital de la tienda, anual'],
       ['contado', 'lo que la tienda recibiría si cobrara al contado'],
@@ -164,12 +164,12 @@ export const TEMAS: Tema[] = [
     caso: {
       titulo: 'La venta a María',
       pasos: [
-        'Cuotas 93.25, 93.25 y 93.26 en tk = 41, 72 y 102 días.',
-        'La TIR que iguala las cuotas con el contado de 249.80 es 0.0015927361.',
-        'TCEA = (1 + TIR)^360 − 1 = 77.35 %, frente a una TEA pactada de 51.11 %: la diferencia es el sobreprecio de 8.00.',
-        'Con COK de 20 %: 93.25 / (1.20)^(41/360) = 91.33.',
-        'Valores actuales: 91.33, 89.91 y 88.56; su suma sin redondear da 269.81.',
-        'VAN = 269.81 − 249.80 = 20.01.',
+        'Cuotas 93.18, 93.18 y 93.20 en tk = 41, 71 y 101 días.',
+        'La TIR que iguala las cuotas con el contado de 249.80 es 0.0015972881.',
+        'TCEA = (1 + TIR)^360 − 1 = 77.64 %, frente a una TEA pactada de 51.11 %: la diferencia es el sobreprecio de 8.00.',
+        'Con COK de 20 %: 93.18 / (1.20)^(41/360) = 91.27.',
+        'Valores actuales: 91.27, 89.89 y 88.55; su suma sin redondear da 269.71.',
+        'VAN = 269.71 − 249.80 = 19.91.',
       ],
     },
   },

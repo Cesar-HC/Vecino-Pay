@@ -103,7 +103,10 @@ describe('Utilidades de calendario', () => {
     expect(sumarMeses('2026-12-26', 1)).toBe('2027-01-26');
     expect(sumarMeses('2026-09-26', 12)).toBe('2027-09-26');
   });
-  it('sumar meses exige día de 1 a 28', () => {
-    expect(() => sumarMeses('2026-08-31', 1)).toThrow('entre 1 y 28');
+  it('ajusta al último día del mes y permite recuperar el día configurado', () => {
+    expect(sumarMeses('2027-01-30', 1)).toBe('2027-02-28');
+    expect(sumarMeses('2028-01-30', 1)).toBe('2028-02-29');
+    expect(sumarMeses('2026-08-31', 1)).toBe('2026-09-30');
+    expect(sumarMeses('2027-02-28', 1, 30)).toBe('2027-03-30');
   });
 });

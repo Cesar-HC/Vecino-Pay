@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { compra, cuota } from '@prisma/client';
+import { compra, cuota, Prisma } from '@prisma/client';
 import {
   aDec,
   asignarCiclo,
@@ -19,17 +19,20 @@ import {
   tem,
   usoLimite,
   validarModalidad,
+  validarFecha,
+  sumarDias,
+  sumarMeses,
 } from '@vecinopay/finance';
 import { tasaCliente } from '../clientes/tasas-cliente';
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsIn, IsInt, Matches, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsIn, IsInt, IsString, MaxLength, Matches, ValidateIf, ValidateNested } from 'class-validator';
 import { Ambito } from '../bd/ambito-tienda';
 import { BdService, TrabajoTienda } from '../bd/bd.service';
 import { aDecBd, aFechaBd, aInstanteBd, deFechaBd, dePartesBd } from '../bd/conversiones';
 import { comprasParaSu } from '../clientes/clientes';
 import { calcularSu } from '../clientes/saldos';
 import { ErrorNegocio, noExiste } from '../comun/error-negocio';
-import { aId, aPorcentaje, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsIdTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
+import { aId, aPorcentaje, aSoles, aTasa, conSimbolo, ContextoDueno, Ctx, IsFecha, IsIdTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles } from '../comun/utilidades';
 
 export class ItemCompraDto {
   @IsIdTexto() productoId: string;
@@ -37,6 +40,9 @@ export class ItemCompraDto {
 }
 
 export class CompraDto {
+  @Opcional() @IsFecha() fechaInicio?: string;
+  @Opcional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'La hora debe tener formato HH:MM.' }) horaCompra?: string;
+  @Opcional() @IsFecha() fechaVencimiento?: string;
   @IsIdTexto() clienteId: string;
   @IsIn(['FIN_MES', 'CUOTAS']) modalidad: 'FIN_MES' | 'CUOTAS';
   // Obligatorio con CUOTAS; con FIN_MES se rechaza abajo.
@@ -45,9 +51,21 @@ export class CompraDto {
 }
 
 export class FiltroComprasDto extends PaginaDto {
+  @Opcional() @IsIn(['SI']) porListar?: 'SI';
+  @Opcional() @IsString() @MaxLength(120) texto?: string;
+  @Opcional() @IsIn(['INICIO', 'VENCIMIENTO']) tipoFecha?: string;
+  @Opcional() @IsFecha() desde?: string;
+  @Opcional() @IsFecha() hasta?: string;
   @Opcional() @IsIdTexto() clienteId?: string;
   @Opcional() @IsIn(['PENDIENTE', 'PAGADA', 'ANULADA']) estado?: string;
   @Opcional() @IsIn(['FIN_MES', 'CUOTAS']) modalidad?: string;
+}
+
+export function resolverFechaCompra(dto: Pick<CompraDto, 'fechaInicio' | 'horaCompra'>, actual: PartesLima): PartesLima {
+  const fecha = validarFecha(dto.fechaInicio ?? actual.fecha);
+  const hora = dto.horaCompra === undefined ? actual.hora : dto.horaCompra + ':00';
+  fechaOperativaLocal(fecha, hora);
+  return { fecha, hora };
 }
 
 /** Lo que el simulador muestra y lo que el registro guarda: salen del mismo cálculo. */
@@ -97,8 +115,18 @@ async function calcularCompra(
   const montoLista = detalle.reduce<Dec>((s, d) => s.plus(d.subtotal), new Dec(0));
   const montoContado = detalle.reduce<Dec>((s, d) => s.plus(d.subtotalContado), new Dec(0));
 
+  p = resolverFechaCompra(dto, p);
   const fechaOperativa = fechaOperativaLocal(p.fecha, p.hora);
   const ciclo = asignarCiclo({ fechaOperativa, diaCorte: cliente.dia_corte, diaPago: cliente.dia_pago });
+  if (dto.fechaVencimiento) {
+    validarFecha(dto.fechaVencimiento);
+    if (dto.fechaVencimiento <= fechaOperativa) {
+      throw new ErrorNegocio(400, 'FECHA_ORDEN', 'El vencimiento debe ser posterior a la fecha de inicio operativa de la compra.');
+    }
+    // El vencimiento elegido manda sobre el calendario heredado del cliente.
+    if (ciclo.fechaCorte >= dto.fechaVencimiento) ciclo.fechaCorte = sumarDias(dto.fechaVencimiento, -1);
+    ciclo.fechaPago = dto.fechaVencimiento;
+  }
   const tasa = tasaCliente(cliente);
   const su = calcularSu(await comprasParaSu(bd, clienteId));
   const limite = evaluarLimite({
@@ -209,6 +237,7 @@ export class ComprasService {
             })(),
         cuotas: r.venta
           ? {
+              convencionCuotas: r.venta.plan.convencion,
               g: r.venta.plan.g,
               capitalCapitalizado: aSoles(r.venta.plan.capitalCapitalizado),
               interesGracia: aSoles(r.venta.plan.interesGracia),
@@ -249,10 +278,7 @@ export class ComprasService {
       const tienda = await t.tienda();
       const r = await calcularCompra(t.bd, aDecBd(tienda.cok_tea), dto, p);
 
-      const cerrado = await t.bd.listado_pago.findFirst({
-        where: { cliente_id: clienteId, fecha_corte: aFechaBd(r.ciclo.fechaCorte) },
-      });
-      if (cerrado) throw new ErrorNegocio(409, 'CICLO_CERRADO', 'El ciclo de esta compra ya se cerró.');
+      // Los listados emitidos se conservan: el corte recoge solo compras o cuotas sin listar.
 
       if (!r.limite.aceptada) {
         await t.auditar({
@@ -293,7 +319,7 @@ export class ComprasService {
         tienda_id: t.tiendaId,
         cliente_id: clienteId,
         ticket: `T-${String(correlativo).padStart(6, '0')}`,
-        fecha_hora: aInstanteBd(p),
+        fecha_hora: aInstanteBd(resolverFechaCompra(dto, p)),
         modalidad: dto.modalidad,
         monto_lista: r.montoLista.toFixed(2),
         monto_contado: r.montoContado.toFixed(2),
@@ -323,6 +349,7 @@ export class ComprasService {
       })),
     });
     if (v) {
+      await t.guardarConvencionCuotas(creada.id);
       await t.bd.cuota.createMany({
         data: v.plan.filas.map((f) => ({
           compra_id: creada.id,
@@ -341,13 +368,34 @@ export class ComprasService {
 
   async listar(c: ContextoDueno, f: FiltroComprasDto) {
     const bd = this.bd.enTienda(c.tiendaId);
-    const where = {
+    const where: Prisma.compraWhereInput = {
       cliente_id: f.clienteId ? BigInt(f.clienteId) : undefined,
+      ...(f.texto ? { cliente: { AND: f.texto.trim().split(/\s+/).map(texto => ({ OR: [
+        { nombres: { contains: texto, mode: 'insensitive' as const } },
+        { apellidos: { contains: texto, mode: 'insensitive' as const } }, { dni: { contains: texto } },
+      ] })) } } : {}),
       estado: f.estado,
       modalidad: f.modalidad,
+      ...(f.porListar ? { OR: [
+        { modalidad: 'FIN_MES', listado_item: { none: {} } },
+        { modalidad: 'CUOTAS', cuota: { some: { estado: 'PENDIENTE', listado_item: { none: {} } } } },
+      ] } : {}),
     };
-    const items = await bd.compra.findMany({ where, orderBy: [{ fecha_hora: 'asc' }, { id: 'asc' }], ...paginar(f) });
-    return { items: items.map(compraDto), total: await bd.compra.count({ where }) };
+    if (f.desde && f.hasta && f.desde > f.hasta) throw new ErrorNegocio(400, 'FECHA_ORDEN', 'La fecha desde no puede ser posterior a hasta.');
+    if (f.desde || f.hasta) {
+      const rango = { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lte: aFechaBd(f.hasta) } : {}) };
+      where.AND = [f.tipoFecha === 'INICIO' ? { fecha_hora: { ...(f.desde ? { gte: aFechaBd(f.desde) } : {}), ...(f.hasta ? { lt: aFechaBd(sumarDias(f.hasta, 1)) } : {}) } } :
+        { OR: [ { modalidad: 'FIN_MES', fecha_pago: rango }, { modalidad: 'CUOTAS', cuota: { some: { estado: 'PENDIENTE', listado_item: { none: {} }, fecha_vencimiento: rango } } } ] }];
+    }
+    const items = await bd.compra.findMany({ where, orderBy: [{ fecha_hora: 'asc' }, { id: 'asc' }], ...paginar(f),
+      include: { cliente: true, cuota: { where: { estado: 'PENDIENTE', listado_item: { none: {} } }, orderBy: { numero: 'asc' } } },
+    });
+    return { items: items.map(x => ({
+      ...compraDto(x),
+      cliente: x.cliente.nombres + ' ' + x.cliente.apellidos, dni: x.cliente.dni, moneda: x.cliente.moneda,
+      proximoCortePendiente: x.modalidad === 'CUOTAS' && x.cuota.length ? sumarMeses(deFechaBd(x.fecha_corte), x.cuota[0].numero, x.cliente.dia_corte) : deFechaBd(x.fecha_corte),
+      proximoVencimiento: x.modalidad === 'CUOTAS' && x.cuota.length ? deFechaBd(x.cuota[0].fecha_vencimiento) : deFechaBd(x.fecha_pago),
+    })), total: await bd.compra.count({ where }) };
   }
 
   async obtener(c: ContextoDueno, id: bigint) {
@@ -379,18 +427,19 @@ export class ComprasService {
       throw new ErrorNegocio(409, 'NO_ES_CUOTAS', 'Esta compra no es en cuotas.');
     }
     const cuotas = [...x.cuota].sort((a, b) => a.numero - b.numero);
+    const convencion = (await this.bd.convencionesCuotas(c.tiendaId, [x.id])).get(x.id) ?? 'REAL_360';
     const fechaPago = deFechaBd(x.fecha_pago);
     const g = x.dias_gracia;
     let anterior = fechaPago;
     const filas = cuotas.map((q) => {
       const vence = deFechaBd(q.fecha_vencimiento);
-      const diasPeriodo = diasEntre(anterior, vence);
+      const diasPeriodo = convencion === 'MES_30' ? 30 : diasEntre(anterior, vence);
       anterior = vence;
       return {
         numero: q.numero,
         vence,
         diasPeriodo,
-        t: g + diasEntre(fechaPago, vence),
+        t: g + (convencion === 'MES_30' ? q.numero * 30 : diasEntre(fechaPago, vence)),
         saldoInicial: aSoles(q.saldo_inicial),
         interes: aSoles(q.interes),
         amortizacion: aSoles(q.amortizacion),
@@ -426,6 +475,7 @@ export class ComprasService {
         montoContado: aSoles(contado),
       },
       resumen: {
+        convencionCuotas: convencion,
         montoCredito: aSoles(montoLista),
         diasGracia: g,
         capitalCapitalizado: aSoles(x.capital_capitalizado),

@@ -1,3 +1,4 @@
+// Fixture histórico REAL_360: conserva los importes originales; meses-30.test.ts valida la convención vigente.
 import {
   capitalCapitalizado,
   cuotaFrancesa,
@@ -17,7 +18,7 @@ const COMPRA = { p: '257.80', n: 3, fechaOperativa: '2026-09-15', fechaPago: '20
 const COK = '0.20';
 
 describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
-  const plan = planDeCuotas({ ...COMPRA, tasa: t.tasaMaria });
+  const plan = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, tasa: t.tasaMaria });
   const flujos = plan.filas.map((f) => ({ monto: f.cuota, t: f.t }));
 
   describe('Tabla 18: variables intermedias', () => {
@@ -178,7 +179,7 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
 
   describe('Simulador de D04 (Figura 23)', () => {
     it('reproduce ciclo, cuota, TCEA y VAN', () => {
-      const s = simularVentaEnCuotas({
+      const s = simularVentaEnCuotas({ convencion: 'REAL_360',
         p: '257.80',
         pContado: '249.80',
         tasa: t.tasaMaria,
@@ -196,7 +197,7 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
     });
     it('rechaza más cuotas que el máximo pactado', () => {
       expect(() =>
-        simularVentaEnCuotas({
+        simularVentaEnCuotas({ convencion: 'REAL_360',
           p: '257.80',
           pContado: '249.80',
           tasa: t.tasaMaria,
@@ -213,18 +214,18 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
 
   describe('Casos límite del cronograma', () => {
     it('n = 1: la única cuota es saldo más interés', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 1, tasa: t.tasaMaria });
+      const r = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, n: 1, tasa: t.tasaMaria });
       expect(r.filas).toHaveLength(1);
       expect(f2(r.filas[0].saldoFinal)).toBe('0.00');
       expect(f2(r.filas[0].amortizacion)).toBe('261.07');
       expect(f2(r.filas[0].cuota)).toBe('270.21');
     });
     it('n = 2 termina en saldo 0', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 2, tasa: t.tasaMaria });
+      const r = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, n: 2, tasa: t.tasaMaria });
       expect(f2(r.filas[1].saldoFinal)).toBe('0.00');
     });
     it('n = 12 cruza el año, usa días reales y termina en saldo 0', () => {
-      const r = planDeCuotas({ ...COMPRA, n: 12, tasa: t.tasaMaria });
+      const r = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, n: 12, tasa: t.tasaMaria });
       expect(r.filas[3].vence).toBe('2027-01-26');
       expect(r.filas[11].vence).toBe('2027-09-26');
       expect(r.filas[11].T).toBe(365);
@@ -232,13 +233,13 @@ describe.each(VARIANTES_TASA)('Juego 2, María Huamán, con %s', (_n, t) => {
       expect(f2(r.totalAmortizacion)).toBe('261.07');
     });
     it("compra el mismo día de pago: g = 0 y P' = P", () => {
-      const r = planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-26', tasa: t.tasaMaria });
+      const r = planDeCuotas({ convencion: 'REAL_360', ...COMPRA, fechaOperativa: '2026-09-26', tasa: t.tasaMaria });
       expect(r.g).toBe(0);
       expect(f2(r.capitalCapitalizado)).toBe('257.80');
     });
     it('fecha de compra posterior a la de pago lanza error', () => {
       expect(() =>
-        planDeCuotas({ ...COMPRA, fechaOperativa: '2026-09-27', tasa: t.tasaMaria }),
+        planDeCuotas({ convencion: 'REAL_360', ...COMPRA, fechaOperativa: '2026-09-27', tasa: t.tasaMaria }),
       ).toThrow('no puede ser posterior');
     });
     it('capitalCapitalizado usa los días de gracia', () => {

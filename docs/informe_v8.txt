@@ -1,3 +1,12 @@
+CONVENCIÓN VIGENTE (01/12/2026)
+Las nuevas compras en cuotas usan meses de 30 días financieros y año
+de 360 días. T_k = 30k; t_k = g + 30k para cuotas, TCEA y VAN.
+La gracia, el pago único y la mora usan días reales. Los vencimientos
+son fechas del calendario. Los contratos anteriores mantienen REAL_360.
+Esta convención sustituye las referencias generales a meses reales
+en el cálculo de cuotas; el calendario exacto sigue vigente para
+las fechas y los días de gracia o atraso.
+
 []
 
 UNIVERSIDAD PERUANA DE CIENCIAS APLICADAS
@@ -25,7 +34,7 @@ AUTOR(ES): GRUPO 01
   Ángel                                           de Información
 
   Javier Murillo,       u202022211                Ingeniería de Software
-  Mathías                                         
+  Mathías
 
   Jiménez Aguilar, Jhon u20231C873                Ingeniería de Sistemas
   Fernando Sebastían                              de Información
@@ -59,8 +68,8 @@ pagar en una sola fecha a fin de mes o en cuotas mensuales, y consulta
 su deuda desde su celular.
 
 El cálculo se apoya en la matemática financiera. Toda tasa se lleva a
-una tasa efectiva diaria (TED) con base anual de 360 días, y los plazos
-se cuentan con el calendario exacto, es decir, con los días reales que
+una tasa efectiva diaria (TED) con base anual de 360 días. Las cuotas
+usan meses de 30 días financieros; la gracia y la mora usan días reales que
 tiene cada mes. Además, todo registro hecho después de las 17:00, que es
 la hora de corte que adoptamos, se considera del día siguiente. Con esa
 tasa se obtienen los intereses compensatorios de las compras a fin de
@@ -461,8 +470,8 @@ Aporte del trabajo a cada resultado del estudiante
 |                                      | Luis suma S/ 228.42 y que la  |
 |                                      | compra de María en tres       |
 |                                      | cuotas genera una cuota de S/ |
-|                                      | 93.25, con una diferencia     |
-|                                      | máxima de S/ 0.01 por         |
+|                                      | 93.18, con una diferencia     |
+|                                      | de S/ 0.02 en la última por         |
 |                                      | redondeo.                     |
 |                                      |                               |
 |                                      | Garro García, Fabrizio        |
@@ -590,7 +599,7 @@ Aporte del trabajo a cada resultado del estudiante
 | económicas, y su respectiva          | Calculó que la compra de S/   |
 |                                      | 257.80 tiene una TCEA de      |
 | aplicación.                          | 51.09 % para el cliente y un  |
-|                                      | VAN de S/ 20.01 para la       |
+|                                      | VAN de S/ 19.91 para la       |
 |                                      | tienda con un COK de 20 %, y  |
 |                                      | concluyó que vender en cuotas |
 |                                      | crea valor para el negocio,   |
@@ -741,13 +750,13 @@ Requisitos funcionales y motivo de su inclusión
            marca, descripción, unidad,   digitar montos a mano y se puede
            imagen, precio contado,       comparar el precio contado con el
            precio de lista y modalidad   precio al crédito.
-           de venta.                     
+           de venta.
 
   RF04     Dar de alta y de baja a       El fiado es personal. Cada vecino
            clientes con tasa nominal o   tiene su propia tasa, su tope de
            efectiva, moneda, límite,     deuda y sus fechas, según la
            máximo de meses, fecha de     confianza que le tiene el dueño.
-           corte y fecha de pago.        
+           corte y fecha de pago.
 
   RF05     Calcular el cronograma de     Las compras de mayor valor
            cuotas con método francés y   necesitan cuotas iguales, fáciles
@@ -790,7 +799,7 @@ Requisitos funcionales y motivo de su inclusión
   RF12     Permitir que el cliente       El cliente consulta su deuda sin
            active su cuenta y acepte el  depender del dueño y da su
            tratamiento de sus datos      consentimiento de forma expresa.
-           personales.                   
+           personales.
 
   RF13     Ofrecer ayuda en línea en     Los usuarios no tienen formación
            cada campo y una pantalla de  financiera. La ayuda explica cada
@@ -829,7 +838,7 @@ tarde. Al separarlos, el cliente puntual comprueba que no paga nada
 adicional y el cliente con atraso ve con claridad el efecto de su
 demora.
 
-Por qué mostrar la TCEA y el VAN. Una cuota de S/ 93.25 no dice si el
+Por qué mostrar la TCEA y el VAN. Una cuota de S/ 93.18 no dice si el
 crédito es caro o barato. La TCEA convierte todas las cuotas en una sola
 tasa anual que el cliente puede comparar con otras opciones. El VAN hace
 lo mismo para la tienda: le indica si lo que cobrará en cuotas, traído a
@@ -1165,25 +1174,25 @@ Normas peruanas que aplican a VecinoPay
   Código Civil, art.    Distingue el interés       Cada cliente tiene una
   1242 (Decreto         compensatorio, que paga el tasa compensatoria y
   Legislativo N.° 295,  uso del dinero, del        una moratoria.
-  1984)                 moratorio, que indemniza   
-                        el atraso.                 
+  1984)                 moratorio, que indemniza
+                        el atraso.
 
   Código Civil, art.    La tasa máxima del interés La ayuda del campo de
   1243                  convencional,              la tasa advierte al
                         compensatorio o moratorio, dueño que debe respetar
                         la fija el Banco Central   el tope vigente.
-                        de Reserva del Perú.       
+                        de Reserva del Perú.
 
   Código Civil, art.    El acreedor no está        El sistema no acepta
   1221                  obligado a recibir pagos   pagos parciales del
                         parciales, salvo pacto o   listado de pago.
-                        ley.                       
+                        ley.
 
   Código Civil, art.    Quien debe capital e       Prelación: mora,
   1257                  intereses no puede aplicar interés compensatorio y
                         el pago al capital antes   capital.
-                        que a los intereses sin el 
-                        asentimiento del acreedor. 
+                        que a los intereses sin el
+                        asentimiento del acreedor.
 
   Código Civil, art.    Define cuándo el deudor    La mora corre desde el
   1333                  incurre en mora.           día siguiente a la
@@ -1193,8 +1202,8 @@ Normas peruanas que aplican a VecinoPay
   y Circular N.°        interés. La moratoria no   tienda deben respetar
   0008-2021-BCRP (Banco puede superar un           el límite vigente que
   Central de Reserva    porcentaje de la tasa      publica el BCRP.
-  del Perú [BCRP],      máxima.                    
-  2021)                                            
+  del Perú [BCRP],      máxima.
+  2021)
 
   Ley N.° 29571 (2010), El consumidor tiene        El cliente ve en su
   art. 1.1              derecho a información      celular sus intereses,
@@ -1204,8 +1213,8 @@ Normas peruanas que aplican a VecinoPay
   Resolución SBS N.°    Obliga a las empresas del  Se toma como referencia
   3274-2017             sistema financiero a       para mostrar la TCEA de
   (Superintendencia de  informar la TCEA y el      las ventas en cuotas.
-  Banca, Seguros y AFP  cronograma de pagos.       
-  [SBS], 2017)                                     
+  Banca, Seguros y AFP  cronograma de pagos.
+  [SBS], 2017)
 
   Ley N.° 29733 (2011)  Exige consentimiento para  El cliente acepta el
                         tratar datos personales.   uso de sus datos al
@@ -1290,54 +1299,50 @@ Metodología de cálculo y su sustento
   ----------------------- ----------------------- ------------------------
   Calendario exacto, hora Conteo de días reales   Villalobos (2012). Díaz
   de corte y base anual   entre fechas, fecha     y Aguilera (2013)
-  de 360 días             operativa y base de las 
-                          tasas                   
+  de 360 días             operativa y base de las
+                          tasas
 
   Interés simple frente a Comparación que         Vidaurri (2017).
   compuesto               justifica el interés    Villalobos (2012)
-                          compuesto               
+                          compuesto
 
   Conversión de tasa      Toda tasa se lleva a    Aliaga (1995). Blank y
   nominal a efectiva y    tasa efectiva diaria    Tarquin (2012)
-  entre efectivas                                 
+  entre efectivas
 
   Valor futuro y presente Intereses               Mora (2009). Sullivan et
   con tasa efectiva       compensatorios,         al. (2004)
-                          moratorios y gracia     
+                          moratorios y gracia
 
   Ecuación de valor       Total del listado de    Díaz y Aguilera (2013).
   equivalente             pago y cálculo de la    Vidaurri (2017)
-                          TIR                     
+                          TIR
 
   Tasa descontada         Valor de hoy del        Aliaga (1995).
                           listado de pago         Villalobos (2012)
 
   Anualidad vencida y     Cronograma de cuotas    Díaz y Aguilera (2013).
   método francés con                              Mora (2009)
-  gracia total                                    
+  gracia total
 
   TCEA                    Costo efectivo para el  Gitman y Zutter (2012).
                           cliente                 Brealey et al. (2010)
 
   VAN, TIR y COK          Conveniencia de la      Ross et al. (2012).
                           venta en cuotas para la Blank y Tarquin (2012)
-                          tienda                  
+                          tienda
   ------------------------------------------------------------------------
 
 Nota. Elaboración propia.
 
-Calendario exacto y base anual de 360 días. Para medir el tiempo entre
-dos fechas usamos el calendario exacto, que cuenta los días reales de
-cada mes, sean 28, 29, 30 o 31. Díaz y Aguilera (2013) lo llaman tiempo
-exacto y lo distinguen del tiempo aproximado, que supone meses de
-treinta días. Villalobos (2012) explica que contar los días reales
-refleja con fidelidad el tiempo durante el cual el deudor usa el dinero.
-Lo adoptamos para que el cliente pague interés solo por los días que
-efectivamente transcurrieron. Las tasas anuales se expresan sobre una
-base de 360 días, que es la forma en que se expresan las tasas en el
-sistema financiero peruano, y por eso la TEA se convierte a tasa diaria
-con el exponente 1/360. A esto se suma la hora de corte de las 17:00,
-que define la fecha con la que se cuenta cada operación.
+Calendario y base anual de 360 días. Las fechas de compra, corte,
+vencimiento y pago pertenecen al calendario real, incluidos los años
+bisiestos. La gracia y el atraso se miden por diferencia real de fechas.
+Para nuevas compras en cuotas se adopta el mes financiero de 30 días:
+T_k = 30k y t_k = g + 30k. La tasa mensual equivale a capitalizar
+30 días de la tasa diaria; la base anual es de 360 días. Esta
+convención permite comprobar la cuota mediante el FRC mensual.
+La hora de corte operativa sigue siendo las 17:00.
 
 Interés simple frente a compuesto. Vidaurri (2017) muestra que, para
 plazos menores que el período de la tasa, el interés simple produce un
@@ -1430,73 +1435,73 @@ Datos de entrada financieros
   Dato             Descripción        Tipo y tamaño   Formato      Por defecto  Restricciones
   ---------------- ------------------ --------------- ------------ ------------ ---------------
   Tipo de tasa     Indica si la tasa  VARCHAR(8)      Efectiva /   Efectiva     Obligatorio
-  compensatoria    pactada es nominal                 Nominal                   
-                   o efectiva                                                   
+  compensatoria    pactada es nominal                 Nominal
+                   o efectiva
 
   Valor de la tasa Tasa pactada con   DECIMAL(12,9)   0.0000000 %  45.0000000 % Mayor que 0
-  (TN o TEP)       el cliente                                                   
+  (TN o TEP)       el cliente
 
   Plazo de la tasa Días del período   SMALLINT        1, 15, 30,   360          Uno de la lista
-  (p)              de la tasa                         60, 90, 120,              
-                                                      180, 360                  
+  (p)              de la tasa                         60, 90, 120,
+                                                      180, 360
 
   Capitalización   Días entre         SMALLINT        Misma lista  1 (diaria)   Solo si es
   (c)              capitalizaciones                                             nominal, con c
                    de una tasa                                                  ≤ p
-                   nominal                                                      
+                   nominal
 
   Tasa moratoria   Tipo, plazo,       Igual que la    0.0000000 %  TEA 10 %     Mayor que 0
-                   capitalización y   compensatoria                             
-                   valor de la tasa                                             
-                   por atraso                                                   
+                   capitalización y   compensatoria
+                   valor de la tasa
+                   por atraso
 
   Moneda           Moneda del crédito CHAR(3)         PEN / USD    PEN          Obligatoria
-                   del cliente                                                  
+                   del cliente
 
   Límite de        Deuda máxima       DECIMAL(12,2)   S/ #,##0.00  500.00       Mayor que 0
-  crédito (L)      permitida                                                    
+  crédito (L)      permitida
 
   Máximo de meses  Cuotas máximas     SMALLINT        #            3            De 1 a 12
-  (n_(max))        para comprar en                                              
-                   meses                                                        
+  (n_(max))        para comprar en
+                   meses
 
   Día de corte     Día del mes en que TINYINT         dd           20           Día de 1 a 28
-  (hora fija       se cierra el                                                 
-  17:00:00)        ciclo, a las 17:00                                           
+  (hora fija       se cierra el
+  17:00:00)        ciclo, a las 17:00
 
   Día de pago      Día del mes en que TINYINT         dd           26           De 1 a 28,
                    vence la deuda                                               distinto del
                                                                                 corte
 
   COK de la tienda TEA con la que la  DECIMAL(12,9)   0.0000000 %  20 %         Mayor que 0
-                   tienda descuenta                                             
-                   sus flujos                                                   
+                   tienda descuenta
+                   sus flujos
 
   Fecha y hora de  Momento de la      DATETIME2       dd/mm/aaaa   Fecha del    Define la fecha
   compra (t)       compra. Después de                 hh:mm        servidor     operativa y el
                    las 17:00 cuenta                                             ciclo
-                   como del día                                                 
-                   siguiente                                                    
+                   como del día
+                   siguiente
 
   Modalidad        Fin de mes o en    VARCHAR(7)      FIN_MES /    FIN_MES      El producto
                    cuotas                             CUOTAS                    debe admitirla
 
   Monto de la      Suma de cantidad   DECIMAL(12,2)   S/ #,##0.00  Calculado    P ≤ crédito
   compra (P)       por precio de                                                disponible
-                   lista                                                        
+                   lista
 
   Precio contado   Suma a precio      DECIMAL(12,2)   S/ #,##0.00  Calculado    0 < P_(c) ≤ P
-  de la compra     contado                                                      
-  (P_(c))                                                                       
+  de la compra     contado
+  (P_(c))
 
   Número de cuotas Meses de la        SMALLINT        #            3            1 ≤ n ≤ n_(max)
-  (n)              modalidad B                                                  
+  (n)              modalidad B
 
   Fecha y hora     Momento en que el  DATETIME2       dd/mm/aaaa   Fecha del    Define si hay
   real de pago     cliente paga.                      hh:mm        servidor     mora
-  (t_(r))          Después de las                                               
-                   17:00 cuenta como                                            
-                   del día siguiente                                            
+  (t_(r))          Después de las
+                   17:00 cuenta como
+                   del día siguiente
 
   Monto pagado     Importe que        DECIMAL(12,2)   S/ #,##0.00  Total a      Igual al total,
                    entrega el cliente                              pagar        sin pagos
@@ -1600,7 +1605,7 @@ Datos de entrada de registro
 
   -----------------------------------------------------------------------
   Dato                Tipo y tamaño        Formato o     Restricciones
-                                           ejemplo       
+                                           ejemplo
   ------------------- -------------------- ------------- ----------------
   Usuario y           VARCHAR(120) y       Correo o DNI  Contraseña de 8
   contraseña          VARCHAR(255) (hash)                caracteres como
@@ -1608,12 +1613,12 @@ Datos de entrada de registro
 
   RUC, razón social y CHAR(11),            10412587369   RUC de 11
   nombre comercial    VARCHAR(150),                      dígitos, único
-                      VARCHAR(100)                       
+                      VARCHAR(100)
 
   Nombres, apellidos, VARCHAR(80),         45872316 ·    DNI de 8
   DNI, celular y      CHAR(8),             951284736     dígitos, único
   dirección del       VARCHAR(15),                       por tienda
-  cliente             VARCHAR(200)                       
+  cliente             VARCHAR(200)
 
   Código de           VARCHAR(10)          MDR-7K2Q      Lo genera la
   activación del                                         tienda y se usa
@@ -1621,12 +1626,12 @@ Datos de entrada de registro
 
   Código, nombre,     VARCHAR(30),         P012 · UND    Código único por
   marca, descripción  VARCHAR(120),                      tienda
-  y unidad del        VARCHAR(60),                       
-  producto            VARCHAR(500),                      
-                      VARCHAR(5)                         
+  y unidad del        VARCHAR(60),
+  producto            VARCHAR(500),
+                      VARCHAR(5)
 
   Proveedor del       VARCHAR(150)         Texto         Opcional
-  producto                                               
+  producto
 
   Imagen del producto VARCHAR(300)         JPG o PNG     Opcional
 
@@ -1694,42 +1699,42 @@ Datos de salida
   Dato              Descripción                 Tipo y tamaño    Formato
   ----------------- --------------------------- ---------------- ------------
   Interés           Interés de cada compra a    DECIMAL(12,2)    S/ #,##0.00
-  compensatorio por fin de mes                                   
-  compra (I_(j))                                                 
+  compensatorio por fin de mes
+  compra (I_(j))
 
   Listado de pago   Compras ordenadas por       Tabla            S/ #,##0.00
-                    fecha, intereses, cuotas                     
-                    del mes y total                              
+                    fecha, intereses, cuotas
+                    del mes y total
 
   Total a pagar (T) Capital, intereses y cuotas DECIMAL(12,2)    S/ #,##0.00
-                    que vencen                                   
+                    que vencen
 
   Interés moratorio Ítem aparte por días de     DECIMAL(12,2)    S/ #,##0.00
-  (I_(m))           atraso                                       
+  (I_(m))           atraso
 
   Imputación del    Montos aplicados a mora,    DECIMAL(12,2)    S/ #,##0.00
-  pago              interés y capital                            
+  pago              interés y capital
 
   Cuota (R) y       Cuota francesa y filas de   DECIMAL(12,2)    S/ #,##0.00
-  cronograma        saldo, interés y                             
-                    amortización                                 
+  cronograma        saldo, interés y
+                    amortización
 
   TCEA              Costo efectivo anual de la  DECIMAL(16,10)   0.00 %
-                    compra en cuotas                             
+                    compra en cuotas
 
   VAN para la       Valor actual neto de la     DECIMAL(12,2)    S/ #,##0.00
-  tienda            venta en cuotas                              
+  tienda            venta en cuotas
 
   Valor descontado  Valor de hoy del total a    DECIMAL(12,2)    S/ #,##0.00
-  del listado       cobrar, con tasa descontada                  
+  del listado       cobrar, con tasa descontada
 
   Crédito           Límite menos deuda de       DECIMAL(12,2)    S/ #,##0.00
-  disponible        capital                                      
+  disponible        capital
 
   Indicadores del   Capital por cobrar, cobros  DECIMAL(12,2) y  S/ #,##0.00
   resumen           esperados por fecha,        porcentaje       · 0.0 %
-                    cartera en mora y uso del                    
-                    límite                                       
+                    cartera en mora y uso del
+                    límite
   ---------------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -1799,46 +1804,46 @@ Datos intermedios
   Dato                Descripción               Tipo y tamaño    Formato
   ------------------- ------------------------- ---------------- ------------
   TED                 Tasa efectiva diaria      DECIMAL(18,15)   0.0000000 %
-                      equivalente a la pactada                   
+                      equivalente a la pactada
 
   TEM (i) y tasa de   TEM de referencia y tasa  DECIMAL(18,15)   0.0000000 %
-  cada cuota (i_(k))  de los días reales de                      
-                      cada período de cuota                      
+  cada cuota (i_(k))  de 30 días financieros
+                      cada período de cuota
 
   TED moratoria y TED Tasas diarias de la mora  DECIMAL(18,15)   0.0000000 %
-  del COK             y del descuento del VAN                    
+  del COK             y del descuento del VAN
 
   Fecha de corte y    Ciclo al que pertenece la DATE             dd/mm/aaaa
-  fecha de pago de la compra                                     
-  compra                                                         
+  fecha de pago de la compra
+  compra
 
   Fecha operativa     Fecha del registro, o el  DATE             dd/mm/aaaa
-  (t^(*))             día siguiente si se                        
-                      registró después de las                    
-                      17:00                                      
+  (t^(*))             día siguiente si se
+                      registró después de las
+                      17:00
 
   Días de interés     Días reales entre fechas, SMALLINT         #
-  (d), gracia (g) y   con calendario exacto                      
-  mora (d_(m))                                                   
+  (d), gracia (g) y   con calendario exacto
+  mora (d_(m))
 
   Capital             Deuda al terminar la      DECIMAL(12,2)    S/ #,##0.00
-  capitalizado (P')   gracia total                               
+  capitalizado (P')   gracia total
 
   Saldo, interés y    Valores de cada fila del  DECIMAL(12,2)    S/ #,##0.00
-  amortización        cronograma                                 
-  (S_(k), I_(k),                                                 
-  A_(k))                                                         
+  amortización        cronograma
+  (S_(k), I_(k),
+  A_(k))
 
   Días de cada cuota  Días desde la compra      SMALLINT         #
-  (t_(k))             hasta la cuota k                           
+  (t_(k))             hasta la cuota k
 
   TIR diaria          Tasa que iguala el monto  DECIMAL(16,10)   0.0000000 %
-                      financiado con el valor                    
-                      actual de las cuotas                       
+                      financiado con el valor
+                      actual de las cuotas
 
   Tasa descontada del Tasa retenida por         DECIMAL(18,15)   0.0000000 %
-  período (d)         adelantado en el plazo de                  
-                      descuento                                  
+  período (d)         adelantado en el plazo de
+                      descuento
   ---------------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -1854,14 +1859,13 @@ cifras de las que se muestran.
 TEM y tasa de cada cuota. La TEM es la tasa efectiva de 30 días y se
 obtiene capitalizando la TED treinta veces. El sistema la muestra como
 referencia mensual. Como los meses del calendario tienen 30 o 31 días, y
-febrero 28 o 29, cada cuota usa la tasa de sus días reales, i_(k) = (1 +
+febrero 28 o 29, cada cuota usa 30 días financieros, i_(k) = (1 +
 TED)^(d_{k)} − 1, que coincide con la TEM cuando el período tiene 30
 días (Díaz y Aguilera, 2013).
 
 TED moratoria y TED del COK. La tasa moratoria y el COK también se
 convierten a tasa diaria. Así la mora puede calcularse por días de
-atraso y el VAN puede descontar cada cuota por los días exactos que
-faltan para cobrarla.
+atraso reales; el VAN descuenta cada cuota por g + 30k días financieros.
 
 Fecha de corte y fecha de pago de la compra. Cada compra se asigna a un
 ciclo en el momento en que se registra. Guardar ambas fechas en la
@@ -1924,26 +1928,26 @@ Pantallas del prototipo por tipo de usuario
   Código   Pantalla                       Perfil              Requisito
   -------- ------------------------------ ------------------- -------------
   A01      Inicio de sesión web           Administrador y     RF01
-                                          dueño               
+                                          dueño
 
   A02      Resumen de la plataforma       Administrador del   RF10
-                                          sistema             
+                                          sistema
 
   A03      Tiendas: alta y baja           Administrador del   RF02
-                                          sistema             
+                                          sistema
 
   A04      Usuarios                       Administrador del   RF11
-                                          sistema             
+                                          sistema
 
   A05      Auditoría                      Administrador del   RF01, RF11
-                                          sistema             
+                                          sistema
 
   D01      Resumen del negocio            Dueño               RF10
 
   D02      Productos: alta y baja         Dueño               RF03
 
   D03      Clientes y condiciones de      Dueño               RF04
-           crédito                                            
+           crédito
 
   D04      Nueva compra (fin de mes o en  Dueño               RF05, RF06,
            cuotas)                                            RF09
@@ -2137,7 +2141,7 @@ Pantalla D01: resumen del negocio. La Figura 6 es el tablero del dueño.
 En la fila superior hay cinco indicadores: el capital por cobrar (S/
 502.72), lo que se cobrará en la próxima fecha de pago (S/ 228.42), los
 intereses compensatorios del ciclo (S/ 4.80), la cartera en mora (S/
-0.00) y el VAN acumulado de las ventas en cuotas (S/ 20.01). El gráfico
+0.00) y el VAN acumulado de las ventas en cuotas (S/ 19.91). El gráfico
 de barras central muestra las ventas al crédito por semana, donde
 destaca la semana de la compra en cuotas. A su derecha, un gráfico
 circular compara las ventas a fin de mes con las ventas en cuotas. En la
@@ -2226,7 +2230,7 @@ Pantalla D05: cronograma de cuotas. En la Figura 10 se observa el
 cronograma generado con el método francés. La fila superior resume el
 monto a crédito, el interés de los 11 días de gracia, los intereses de
 las cuotas y la TCEA. La tabla central tiene una fila por cuota con su
-vencimiento, los días reales del período, el saldo inicial, el interés,
+vencimiento, los 30 días financieros del período, el saldo inicial, el interés,
 la amortización, la cuota, el saldo final y el estado. Una nota recuerda
 las fórmulas de cada fila y explica el ajuste de la última cuota. La
 tabla inferior presenta el flujo de caja de la venta para la tienda: la
@@ -2240,7 +2244,7 @@ Pantalla D05: cronograma de cuotas y flujo de caja
 []
 
 Nota. Prototipo de alta fidelidad elaborado por el grupo. La tercera
-cuota se ajusta a S/ 93.26 para que el saldo termine en cero.
+cuota se ajusta a S/ 93.18 para que el saldo termine en cero.
 
 Pantalla D06: listado de pago. La Figura 11 corresponde al listado de
 pago de Luis Quispe. El encabezado indica el número del listado, la
@@ -2879,10 +2883,10 @@ Reglas del ciclo de facturación
   operativa                                       registro
 
   Fecha de     Día operativo ≤ día de corte       Corte del mismo mes
-  corte                                           
+  corte
 
   Fecha de     Día operativo > día de corte       Corte del mes siguiente
-  corte                                           
+  corte
 
   Fecha de     Día de pago > día de corte         Día de pago del mes del
   pago                                            corte
@@ -3008,9 +3012,9 @@ Donde:
 -   TED: tasa efectiva diaria compensatoria
 
 La cuota constante es la que hace que el valor actual de las n cuotas,
-descontado con la TED por los días exactos que faltan para cada una, sea
-igual al capital capitalizado. Cuando todos los períodos tienen 30 días,
-esta expresión se reduce al factor de recuperación del capital con la
+descontado con la TED por T_k = 30k días financieros, sea
+igual al capital capitalizado. Esta expresión equivale al
+factor de recuperación del capital con la
 TEM (Díaz y Aguilera, 2013).
 
 []
@@ -3023,13 +3027,12 @@ Donde:
 
 -   TED: tasa efectiva diaria compensatoria
 
--   T_(k): días exactos entre la fecha de pago del ciclo y el
-    vencimiento de la cuota k
+-   T_(k): 30 * k días financieros acumulados
 
 -   n: número de cuotas
 
 Cada fila del cronograma separa el interés del período y la amortización
-del capital. El interés se calcula con los días reales del período
+del capital. El interés se calcula con 30 días financieros por período
 (Mora, 2009).
 
 []
@@ -3041,7 +3044,7 @@ Donde:
 -   S_(k−1): saldo de capital antes de pagar la cuota k, donde S₀ es
     igual a P'
 
--   d_(k): días exactos del período de la cuota k, con T₀ = 0
+-   d_(k): 30 días financieros del período de la cuota k, con T₀ = 0
 
 -   A_(k): amortización, es decir, la parte de la cuota que reduce el
     capital
@@ -3068,12 +3071,11 @@ Donde:
 
 -   F_(pago): fecha de pago del ciclo de la compra
 
--   t_(k): días exactos desde la compra hasta el vencimiento de la cuota
-    k
+-   t_(k): g + 30 * k días financieros
 
 -   g: días de gracia
 
--   T_(k): días exactos entre la fecha de pago del ciclo y la cuota k
+-   T_(k): 30 * k días financieros acumulados
 
 -   k: número de la cuota, de 1 a n
 
@@ -3188,14 +3190,14 @@ Valor de hoy de S/ 228.42 con 10 días de anticipación
                                                     (S/)        (S/)
   ------------------------ ------------------------ ----------- -----------
   Tasa descontada (TEA 45  VN(1 − d), con d =       2.35        226.07
-  %)                       TE/(1 + TE)                          
+  %)                       TE/(1 + TE)
 
   Valor presente con tasa  VN / (1 + TEA)^(10/360)  2.35        226.07
-  efectiva                                                      
+  efectiva
 
   Valor presente con       VN / (1 + 0.45 × 10/360) 2.82        225.60
-  interés simple (45 %                                          
-  anual)                                                        
+  interés simple (45 %
+  anual)
   -------------------------------------------------------------------------
 
 Nota. La tasa descontada y el valor presente con tasa efectiva dan el
@@ -3309,24 +3311,24 @@ Juego 1: compras del ciclo y su interés compensatorio
                                               − 1           (S/)      (S/)
   ---------- -------------- -------- -------- ------------- --------- --------
   T-000231   22/08/2026     44.20    35       0.0367846     1.63      45.83
-             09:15                                                    
+             09:15
 
   T-000245   29/08/2026     32.80    27       0.0282592     0.93      33.73
-             18:40 (cuenta                                            
-             30/08)                                                   
+             18:40 (cuenta
+             30/08)
 
   T-000262   05/09/2026     63.82    21       0.0219111     1.40      65.22
-             11:05                                                    
+             11:05
 
   T-000278   12/09/2026     30.50    13       0.0135080     0.41      30.91
-             19:30 (cuenta                                            
-             13/09)                                                   
+             19:30 (cuenta
+             13/09)
 
   T-000290   18/09/2026     52.30    8        0.0082912     0.43      52.73
-             08:50                                                    
+             08:50
 
   Listado de                223.62                          4.80      228.42
-  pago                                                                
+  pago
   ----------------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -3368,15 +3370,15 @@ Juego 1: escenarios y resultados esperados
   ---------------------- ------------------------- ----------------------
   Compra del 20/09/2026  Se registró después de    Entra al ciclo con
   17:45 por S/ 21.30     las 17:00 del día de      pago el 26/10/2026
-                         corte. Su fecha operativa 
-                         es el 21/09               
+                         corte. Su fecha operativa
+                         es el 21/09
 
   Compra de S/ 999.00    Supera el crédito         Rechazada
-                         disponible                
+                         disponible
 
   Pago puntual el        Total del listado         S/ 228.42
-  26/09/2026 hasta las                             
-  17:00                                            
+  26/09/2026 hasta las
+  17:00
 
   Pago el 26/09/2026 a   Fecha operativa 27/09 y   Mora S/ 0.06 y total
   las 17:30              d_(m) = 1                 S/ 228.48
@@ -3385,13 +3387,13 @@ Juego 1: escenarios y resultados esperados
                          [(1.0002647855)⁵ − 1]     S/ 228.72
 
   Pago parcial de S/     Distinto del total        Rechazado
-  200.00                                           
+  200.00
 
   Imputación del pago de Prelación                 Mora 0.30, interés
   S/ 228.72                                        4.80 y capital 223.62
 
   Crédito disponible     500.00 − 21.30            S/ 478.70
-  después del pago                                 
+  después del pago
 
   Valor de hoy del       d₁₀ = 1.0268129 % y       Descuento S/ 2.35 y
   listado el 16/09/2026  228.42 × d₁₀              valor neto S/ 226.07
@@ -3461,22 +3463,22 @@ Juego 2: variables intermedias
   TED                  (1 + 0.42/12)^(1/30) − 1         0.0011473720
 
   Tasa de cada período (1 + TED)^(d_{k)} − 1, con d_(k) 3.5000000 %,
-  (i_(k))              = 30, 31 y 30                    3.6187530 % y
+  (i_(k))              = 30, 30 y 30                    3.6187530 % y
                                                         3.5000000 %
 
   Fecha de pago del    Compra antes del corte del 20/09 26/09/2026
-  ciclo                                                 
+  ciclo
 
   Días de gracia (g)   D(15/09, 26/09)                  11
 
   Capital capitalizado 257.80 × (1 + TED)¹¹             S/ 261.07
-  (P')                                                  
+  (P')
 
-  Cuota (R)            261.07 / Σ (1 + TED)^(−T_{k)},   S/ 93.25
-                       con T_(k) = 30, 61 y 91          
+  Cuota (R)            261.07 / Σ (1 + TED)^(−T_{k)},   S/ 93.18
+                       con T_(k) = 30, 60 y 90
 
-  Días de cada cuota   g + T_(k)                        41, 72 y 102
-  (t_(k))                                               
+  Días de cada cuota   g + T_(k)                        41, 71 y 101
+  (t_(k))
   -----------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -3494,19 +3496,14 @@ gracia. En esos días su deuda crece por el factor (1.0011473720)¹¹ =
 se redondea a S/ 261.07. Los S/ 3.27 de diferencia son el interés de la
 gracia.
 
-La cuota. Los vencimientos son el 26/10, el 26/11 y el 26/12. Desde la
-fecha de pago del ciclo hay 30, 61 y 91 días exactos, porque octubre
-tiene 31 días. La suma de los factores de descuento es
-1/(1.0011473720)³⁰ + 1/(1.0011473720)⁶¹ + 1/(1.0011473720)⁹¹ =
-2.7995334. La cuota es 261.07 / 2.7995334 = S/ 93.25. Si todos los meses
-tuvieran 30 días, la cuota sería S/ 93.18, de modo que el día adicional
-de octubre aumenta la cuota en S/ 0.07.
+La cuota. Los vencimientos son el 26/10, 26/11 y 26/12. Cada mes se
+calcula con 30 días financieros: T_k = 30, 60 y 90. La suma de factores
+es 1/(1.035) + 1/(1.035)^2 + 1/(1.035)^3 = 2.8016370.
+R = Red(261.07 / 2.8016370) = S/ 93.18.
 
-Los días de cada cuota. La primera cuota vence el 26/10, un mes después
-de la fecha de pago del ciclo. Desde la compra han pasado los 11 días de
-gracia más 30 días, es decir, 41 días. Las siguientes vencen a los 72 y
-a los 102 días. Estos plazos se usan después para calcular la TCEA y el
-VAN.
+Los plazos para TCEA y VAN son t_k = g + 30k: 41, 71 y 101 días
+financieros. La gracia g = 11 conserva los días reales. Las fechas
+calendario de vencimiento no cambian.
 
 Con esos valores se construye el cronograma de la Tabla 19.
 
@@ -3517,42 +3514,38 @@ Juego 2: cronograma esperado
   -------------------------------------------------------------------------------
   k       Vence        Saldo       Interés   Amortización   Cuota     Saldo final
                        inicial     (S/)      (S/)           (S/)      (S/)
-                       (S/)                                           
+                       (S/)
   ------- ------------ ----------- --------- -------------- --------- -----------
-  1       26/10/2026   261.07      9.14      84.11          93.25     176.96
+  1       26/10/2026   261.07      9.14      84.04          93.18     177.03
 
-  2       26/11/2026   176.96      6.40      86.85          93.25     90.11
+  2       26/11/2026   177.03      6.20      86.98          93.18     90.05
 
-  3       26/12/2026   90.11       3.15      90.11          93.26     0.00
+  3       26/12/2026   90.05       3.15      90.05          93.20     0.00
 
-  Total                            18.69     261.07         279.76    
+  Total                            18.49     261.07         279.56
   -------------------------------------------------------------------------------
 
-Nota. La cuota 3 se ajusta a S/ 93.26 para que el saldo termine en cero.
-El interés de cada fila usa los días reales del período: 30, 31 y 30.
+Nota. La cuota 3 se ajusta a S/ 93.20 para que el saldo termine en cero.
+El interés de cada fila usa 30 días financieros por período.
 
 Fila 1. El período va del 26/09 al 26/10 y tiene 30 días, por lo que su
 tasa es 3.5 %. El interés es 261.07 × 0.035 = 9.1375, que se redondea a
-S/ 9.14. La amortización es la cuota menos el interés: 93.25 − 9.14 = S/
-84.11. El saldo final es 261.07 − 84.11 = S/ 176.96.
+S/ 9.14. La amortización es la cuota menos el interés: 93.18 − 9.14 = S/
+84.04. El saldo final es 261.07 − 84.04 = S/ 177.03.
 
-Fila 2. El período va del 26/10 al 26/11 y tiene 31 días, así que su
-tasa es (1.0011473720)³¹ − 1 = 3.6187530 %. El interés es 176.96 ×
-0.036187530 = S/ 6.40. La amortización es 93.25 − 6.40 = S/ 86.85 y el
-saldo queda en S/ 90.11. Aquí se observa la característica del método
-francés: la cuota no cambia, pero cada vez una parte mayor reduce el
-capital.
+Fila 2. El segundo mes usa 30 días financieros y una tasa de 3.5 %.
+Interés = Red(177.03 x 0.035) = S/ 6.20. Amortización =
+93.18 - 6.20 = S/ 86.98. Saldo final = S/ 90.05.
 
-Fila 3 y ajuste. El período tiene 30 días y el interés es 90.11 × 0.035
-= S/ 3.15. Si se pagara la cuota normal de S/ 93.25, la amortización
-sería S/ 90.10 y quedaría un saldo de S/ 0.01 por efecto del redondeo.
-Para evitarlo, la última cuota se calcula como el saldo más el interés:
-90.11 + 3.15 = S/ 93.26.
+Fila 3 y ajuste. El capital pendiente es S/ 90.05. El interés
+es Red(90.05 x 0.035) = S/ 3.15. La última cuota es
+90.05 + 3.15 = S/ 93.20. La amortización cancela el capital
+y el saldo final queda en cero, sin reducir el interés calculado.
 
 Totales. La suma de las amortizaciones es S/ 261.07, igual al capital
 capitalizado, lo que confirma que la deuda se cancela por completo. La
-suma de los intereses de las cuotas es S/ 18.69 y la suma de las cuotas
-es S/ 279.76.
+suma de los intereses de las cuotas es S/ 18.49 y la suma de las cuotas
+es S/ 279.56.
 
 Finalmente, la Tabla 20 reúne las salidas esperadas del juego 2,
 incluida la mora de una cuota pagada con atraso.
@@ -3564,44 +3557,41 @@ Juego 2: salidas esperadas
   -----------------------------------------------------------------------
   Salida                         Valor esperado
   ------------------------------ ----------------------------------------
-  Intereses totales (gracia y    S/ 21.96
-  cuotas)                        
+  Intereses totales (gracia y    S/ 21.76
+  cuotas)
 
-  TIR diaria                     0.0011469966
+  TIR diaria                     0.0015972881
 
-  TCEA                           51.09 %
+  TCEA                           77.64 %
 
-  VAN de la tienda con COK 20 %  S/ 20.01
+  VAN de la tienda con COK 20 %  S/ 19.91
 
-  Mora de la cuota 2 pagada el   93.25 × [1.12^(4/360) − 1] = S/ 0.12 y
-  30/11/2026                     total S/ 93.37
+  Mora de la cuota 2 pagada el   Capital 86.98; mora 0.11; extra comp. 0.40
+  30/11/2026                     total S/ 93.69
   -----------------------------------------------------------------------
 
-Nota. El VAN resulta de −249.80 + 91.33 + 89.91 + 88.56 = S/ 20.01.
+Nota. El VAN resulta de −249.80 + 91.27 + 89.89 + 88.55 = S/ 19.91.
 
-Intereses totales. María paga S/ 279.76 por una compra de S/ 257.80. La
-diferencia de S/ 21.96 se compone de S/ 3.27 de interés de gracia y S/
-18.69 de interés de las cuotas.
+Intereses totales. María paga S/ 279.56 por una compra de S/ 257.80. La
+diferencia de S/ 21.76 se compone de S/ 3.27 de interés de gracia y S/
+18.49 de interés de las cuotas.
 
-TIR diaria y TCEA. La TIR diaria es la tasa que hace que las tres
-cuotas, descontadas 41, 72 y 102 días, sumen exactamente S/ 257.80. El
-resultado es 0.0011469966, casi igual a la TED de 0.0011473720. La
-pequeña diferencia proviene del redondeo a céntimos del capital
-capitalizado y de las cuotas. Al anualizarla se obtiene
-(1.0011469966)³⁶⁰ − 1 = 51.09 %, muy cerca de la TEA de 51.11 % que
-corresponde a la tasa pactada, porque no hay comisiones ni gastos.
+TIR diaria y TCEA. Con t_k = 41, 71 y 101 días financieros,
+la TIR que iguala las cuotas con el precio contado de S/ 249.80 es
+0.0015972881. TCEA = (1 + TIR)^360 - 1 = 77.64 %. Incluye el
+sobreprecio base al crédito de S/ 8.00 y el interés pactado.
 
 VAN de la tienda. El COK de 20 % anual equivale a una tasa diaria de
-0.0005065770. Con ella, las cuotas valen hoy S/ 91.33, S/ 89.91 y S/
-88.56, que suman S/ 269.81. Al restar el precio contado de S/ 249.80 se
-obtiene un VAN de S/ 20.01. La tienda gana por dos razones: cobra un
+0.0005065770. Con ella, las cuotas valen hoy S/ 91.27, S/ 89.89 y S/
+88.55, que suman S/ 269.71. Al restar el precio contado de S/ 249.80 se
+obtiene un VAN de S/ 19.91. La tienda gana por dos razones: cobra un
 precio de lista mayor que el contado y una tasa superior a su costo de
 oportunidad.
 
-Mora de una cuota. Si María paga la segunda cuota el 30/11 en lugar del
-26/11, tiene 4 días de atraso. Con su tasa moratoria de 12 % anual, la
-mora es 93.25 × 0.0012600 = S/ 0.12 y el total a pagar es S/ 93.37. Este
-caso comprueba que la mora también funciona sobre las cuotas.
+Mora de una cuota. Si la segunda cuota se paga el 30/11 en lugar
+del 26/11, hay 4 días reales de atraso. Sobre capital S/ 86.98,
+el interés moratorio es S/ 0.11 y el compensatorio adicional S/ 0.40.
+Total = 86.98 + 6.20 + 0.40 + 0.11 = S/ 93.69.
 
 7. ALGORITMO
 
@@ -4146,7 +4136,7 @@ al usuario.
 PlanDeCuotas
 
 PlanDeCuotas capitaliza la gracia total, calcula la cuota francesa con
-los días exactos de cada mes y arma el cronograma, ajustando la última
+meses de 30 días financieros y arma el cronograma, ajustando la última
 cuota. Su pseudocódigo se muestra en la Figura 37 y su diagrama de flujo
 en la Figura 38.
 
@@ -4168,7 +4158,7 @@ Pseudocódigo de PlanDeCuotas
   mk <- mk - 12
   ak <- ak + 1
   FinMientras
-  dias[k] <- SerialExacto(dP, mk, ak, 0) - base
+  dias[k] <- 30 * k
   suma <- suma + 1 / (1 + ted) ^ dias[k]
   FinPara
   R <- Redondear2(Pp / suma)
@@ -4198,19 +4188,16 @@ Nota. Pseudocódigo en estilo PSeInt elaborado por el grupo.
 Preparación. La primera instrucción calcula el capital capitalizado con
 los días de gracia. Luego un primer ciclo halla la fecha de cada
 vencimiento, que es la fecha de pago del ciclo más k meses, y con
-SerialExacto obtiene los días exactos que la separan de la fecha de
-pago. En el mismo ciclo acumula el factor de descuento de cada cuota. La
+asigna T_k = 30k días financieros a cada vencimiento. En el mismo ciclo acumula el factor de descuento de cada cuota. La
 cuota constante es el capital capitalizado dividido entre esa suma, y el
 saldo se inicia con el capital capitalizado.
 
 Ciclo del cronograma. El segundo ciclo se repite una vez por cuota. En
 cada vuelta calcula el interés del período con la TED elevada a los días
-reales del período, que son la diferencia entre los días de esta cuota y
-los de la anterior, y lo redondea. Luego una decisión distingue dos
+financieros del período, siempre 30 para cada cuota mensual, y lo redondea. Luego una decisión distingue dos
 casos. En las cuotas normales, la amortización es la cuota menos el
 interés y el importe a pagar es la cuota constante. En la última cuota,
-la amortización es todo el saldo que queda y el importe es ese saldo más
-su interés.
+la amortización es todo el saldo que queda, el importe es ese saldo más su interés calculado.
 
 Por qué se ajusta la última cuota. Como el interés y la cuota se
 redondean a céntimos, la suma de las amortizaciones puede diferir del
@@ -4219,7 +4206,7 @@ garantiza que el saldo final sea exactamente cero.
 
 Actualización y salida. Al final de cada vuelta se resta la amortización
 del saldo, se guardan los días de la cuota como la gracia más los días
-exactos desde la fecha de pago del ciclo y se escribe la fila. Los
+financieros desde la fecha de pago del ciclo (30k) y se escribe la fila. Los
 arreglos de importes y de días quedan listos para la rutina de
 indicadores.
 
@@ -4343,7 +4330,7 @@ restando uno. Esa es la TCEA que ve el cliente.
 
 COK diario. El COK de la tienda está expresado como TEA. Se convierte a
 tasa diaria con la misma equivalencia de tasas, para poder descontar
-cada cuota por sus días exactos.
+cada cuota por g + 30k días financieros.
 
 VAN. El VAN se inicia con el precio contado en negativo, porque es lo
 que la tienda deja de recibir el día de la venta. El ciclo suma el valor
@@ -4386,13 +4373,13 @@ Flujo de caja de la venta en cuotas del juego 2
   ----------------------- --------- -------------- -----------------------
   Entrega del producto    0         −249.80        −249.80
 
-  Cuota 1 (26/10/2026)    41        93.25          91.33
+  Cuota 1 (26/10/2026)    41        93.18          91.27
 
-  Cuota 2 (26/11/2026)    72        93.25          89.91
+  Cuota 2 (26/11/2026)    71        93.18          89.89
 
-  Cuota 3 (26/12/2026)    102       93.26          88.56
+  Cuota 3 (26/12/2026)    101       93.18          88.55
 
-  VAN                                              20.01
+  VAN                                              19.91
   ------------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -4404,16 +4391,16 @@ actual es el mismo, ya que no hay tiempo que descontar.
 
 Las cuotas. Cada cuota es una entrada futura. Para compararla con el día
 0 se divide entre uno más la tasa diaria del COK elevado a los días que
-faltan. La primera cuota de S/ 93.25, a 41 días, vale hoy 93.25 /
-(1.0005065770)⁴¹ = S/ 91.33. La segunda, a 72 días, vale S/ 89.91. La
-tercera, de S/ 93.26 a 102 días, vale S/ 88.56. Cuanto más lejana es la
+faltan. La primera cuota de S/ 93.18, a 41 días, vale hoy 93.18 /
+(1.0005065770)⁴¹ = S/ 91.27. La segunda, a 71 días financieros, vale S/ 89.89. La
+tercera, de S/ 93.18 a 101 días financieros, vale S/ 88.55. Cuanto más lejana es la
 cuota, menor es su valor actual, aunque su importe sea igual o mayor.
 
-El resultado. La suma de los valores actuales es S/ 269.81. Al restar la
-inversión de S/ 249.80 se obtiene un VAN de S/ 20.01. Esto significa que
-vender en cuotas equivale, para la tienda, a recibir hoy S/ 20.01 más
+El resultado. La suma de los valores actuales es S/ 269.71. Al restar la
+inversión de S/ 249.80 se obtiene un VAN de S/ 19.91. Esto significa que
+vender en cuotas equivale, para la tienda, a recibir hoy S/ 19.91 más
 que si hubiera vendido al contado. La relación entre el valor actual de
-las cuotas y la inversión es 269.81 / 249.80 = 1.08, es decir, la tienda
+las cuotas y la inversión es 269.71 / 249.80 = 1.08, es decir, la tienda
 recupera S/ 1.08 de hoy por cada sol que financia.
 
 Lo que el VAN no dice. El cálculo supone que María paga todas sus cuotas
@@ -4551,12 +4538,12 @@ Entidad producto: atributos y restricciones
 
   nombre, marca,     VARCHAR(120),    Datos que identifican el producto.
   descripcion        VARCHAR(60),     Marca y descripción son opcionales
-                     VARCHAR(500)     
+                     VARCHAR(500)
 
   unidad             VARCHAR(5)       Unidad de medida, por ejemplo UND o KG
 
   proveedor,         VARCHAR(150),    Opcionales
-  imagen_url         VARCHAR(300)     
+  imagen_url         VARCHAR(300)
 
   precio_contado     DECIMAL(10,2)    Mayor que cero
 
@@ -4597,9 +4584,9 @@ Entidad cliente: atributos y restricciones
   dni                 CHAR(8)          Único dentro de la tienda
 
   nombres, apellidos, VARCHAR(80),     Datos de contacto
-  celular, direccion  VARCHAR(80),     
-                      VARCHAR(15),     
-                      VARCHAR(200)     
+  celular, direccion  VARCHAR(80),
+                      VARCHAR(15),
+                      VARCHAR(200)
 
   moneda              CHAR(3)          PEN o USD
 
@@ -4615,10 +4602,10 @@ Entidad cliente: atributos y restricciones
   tipo_tasa,          VARCHAR(8),      La capitalización solo se registra si
   valor_tasa,         DECIMAL(12,9),   la tasa es nominal y no supera el
   plazo_tasa,         SMALLINT,        plazo
-  capitalizacion      SMALLINT         
+  capitalizacion      SMALLINT
 
   tipo_tasa_mora,     VARCHAR(8),      Tasa moratoria. Mayor que cero
-  valor_tasa_mora     DECIMAL(12,9)    
+  valor_tasa_mora     DECIMAL(12,9)
 
   ted, ted_mora       DECIMAL(18,15)   Tasas diarias calculadas al guardar
 
@@ -4670,12 +4657,12 @@ Entidad compra: atributos y restricciones
 
   num_cuotas,             SMALLINT,         Solo se llenan en la modalidad en
   dias_gracia,            SMALLINT,         cuotas
-  capital_capitalizado,   DECIMAL(12,2),    
-  tem, cuota_fija         DECIMAL(18,15),   
-                          DECIMAL(12,2)     
+  capital_capitalizado,   DECIMAL(12,2),
+  tem, cuota_fija         DECIMAL(18,15),
+                          DECIMAL(12,2)
 
   tcea, van               DECIMAL(16,10),   Indicadores de la venta en cuotas
-                          DECIMAL(12,2)     
+                          DECIMAL(12,2)
 
   estado                  VARCHAR(10)       PENDIENTE, PAGADA o ANULADA
   --------------------------------------------------------------------------------
@@ -4777,7 +4764,7 @@ Entidad listado_pago: atributos y restricciones
   id                 BIGINT           Clave primaria autogenerada
 
   tienda_id,         BIGINT           Claves foráneas a tienda y a cliente
-  cliente_id                          
+  cliente_id
 
   numero             VARCHAR(20)      Número del listado, por ejemplo
                                       EC-202609-00001
@@ -4786,8 +4773,8 @@ Entidad listado_pago: atributos y restricciones
   fecha_pago                          corte
 
   total_capital,     DECIMAL(12,2)    Componentes del total
-  total_interes,                      
-  total_mora                          
+  total_interes,
+  total_mora
 
   total              DECIMAL(12,2)    Debe ser igual a la suma de los tres
                                       componentes
@@ -4795,7 +4782,7 @@ Entidad listado_pago: atributos y restricciones
   estado             VARCHAR(10)      EMITIDO, PAGADO o VENCIDO
 
   fecha_pago_real,   DATE, SMALLINT   Se llenan al registrar el pago
-  dias_mora                           
+  dias_mora
   --------------------------------------------------------------------------
 
 Nota. Elaboración propia.
@@ -4831,7 +4818,7 @@ Entidad listado_item: atributos y restricciones
                                     mora
 
   capital,         DECIMAL(12,2)    Componentes del ítem
-  interes, mora                     
+  interes, mora
 
   total            DECIMAL(12,2)    Debe ser igual a capital más interes
                                     más mora
@@ -4956,7 +4943,7 @@ Relaciones entre entidades
   cliente → listado_pago  1:N            Un listado por cada fecha de corte
 
   listado_pago →          1:N            Compras, cuotas y mora del listado
-  listado_item                           
+  listado_item
 
   compra → listado_item,  0:N            Cada ítem apunta a una compra o a
   cuota → listado_item                   una cuota, salvo el ítem de mora
@@ -4997,39 +4984,39 @@ Uso de inteligencia artificial por sección del informe
                                                     por qué           apoyo
   -------------- ------------------- -------------- ----------------- ---------
   Secciones 1 a  Redactar texto,     Se aceptaron   Se ajustaron los  80%
-  8              tablas,             propuestas de  textos para       
-                 pseudocódigo y      redacción,     mantener          
-                 diagramas           organización   coherencia con el 
-                                     de tablas,     proyecto, se      
-                                     diagramas y    revisaron los     
-                                     mejoras del    datos y se        
-                                     prototipo.     modificaron los   
-                                                    diagramas según   
-                                                    los               
-                                                    requerimientos    
-                                                    del trabajo.      
+  8              tablas,             propuestas de  textos para
+                 pseudocódigo y      redacción,     mantener
+                 diagramas           organización   coherencia con el
+                                     de tablas,     proyecto, se
+                                     diagramas y    revisaron los
+                                     mejoras del    datos y se
+                                     prototipo.     modificaron los
+                                                    diagramas según
+                                                    los
+                                                    requerimientos
+                                                    del trabajo.
 
   Elaboración    Agregar las         Se aceptaron   Se modificaron    80%
-  del prototipo  pantallas de        las propuestas elementos         
-                 resumen, usuarios,  de diseño y    visuales,         
-                 auditoría y el      distribución   funcionalidades y 
-                 recorrido del       de las nuevas  navegación para   
-                 cliente             pantallas, así mantener la       
-                                     como la        consistencia y    
-                                     estructura del mejorar la        
-                                     recorrido del  experiencia del   
-                                     cliente.       usuario.          
+  del prototipo  pantallas de        las propuestas elementos
+                 resumen, usuarios,  de diseño y    visuales,
+                 auditoría y el      distribución   funcionalidades y
+                 recorrido del       de las nuevas  navegación para
+                 cliente             pantallas, así mantener la
+                                     como la        consistencia y
+                                     estructura del mejorar la
+                                     recorrido del  experiencia del
+                                     cliente.       usuario.
 
   Bibliografía   Dar formato APA 7 y Formato de     Se verificaron    80%
-                 proponer autores de referencias    los autores,      
-                 referencia                         años, títulos y   
-                                                    enlaces para      
-                                                    corregir posibles 
-                                                    errores y         
-                                                    asegurar que las  
-                                                    referencias       
-                                                    correspondieran a 
-                                                    fuentes reales.   
+                 proponer autores de referencias    los autores,
+                 referencia                         años, títulos y
+                                                    enlaces para
+                                                    corregir posibles
+                                                    errores y
+                                                    asegurar que las
+                                                    referencias
+                                                    correspondieran a
+                                                    fuentes reales.
   -----------------------------------------------------------------------------
 
 Nota. Herramienta utilizada: Claude (Anthropic). Integrante que coordinó

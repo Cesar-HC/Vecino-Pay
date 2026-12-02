@@ -120,6 +120,7 @@ describe('matriz de auditoría (8.1)', () => {
 
   it('cliente: alta con los datos de mora, baja y reactivación', async () => {
     const r = await auditada(() => p.post('/clientes', t.token, LUIS(dniUnico())), 201, [
+      { accion: 'ALTA', tabla: 'usuario', usuario: 'con', tienda: 'con', registro: 'con' },
       { accion: 'ALTA', tabla: 'cliente', usuario: 'con', tienda: 'con', registro: 'con' },
     ]);
     const id = (r as unknown as { body: { id: string } }).body.id;
@@ -151,11 +152,9 @@ describe('matriz de auditoría (8.1)', () => {
     ]);
   });
 
-  it('el rechazo por DNI ya activado queda auditado y no consume el código', async () => {
-    const c = (await p.post('/clientes', t.token, LUIS('45872316')).expect(201)).body;
-    const cuerpo = { dni: '45872316', codigo: c.codigoActivacion, celular: '999888777', password: 'Clave#2026', passwordConfirmacion: 'Clave#2026', aceptaDatos: true };
-    await auditada(() => p.post('/auth/activar', undefined, cuerpo), 409, [{ accion: 'RECHAZO', tabla: 'cliente', tienda: 'con', registro: 'con' }]);
-    expect((await p.get(`/clientes/${c.id}`, t.token)).body.codigoActivacion).toBe(c.codigoActivacion);
+  it('rechaza registrar un DNI que ya tiene cuenta', async () => {
+    const r = await p.post('/clientes', t.token, LUIS('45872316')).expect(409);
+    expect(r.body.codigo).toBe('DNI_DUPLICADO');
   });
 
   it('corte, vencido y pago: el sistema audita con usuario NULL; el rechazo de pago se conserva', async () => {
@@ -256,7 +255,7 @@ describe('códigos de error del contrato', () => {
     await p.post('/tiendas', admin, { ruc: `31${dniUnico()}1`, razonSocial: 'X', nombreComercial: 'X', giro: 'X', cokTea: '0', usuarioDueno: t.usuarioDueno }).expect(400);
   });
 
-  it('cliente y producto dados de baja, y ciclo cerrado', async () => {
+  it('cliente y producto dados de baja, y compra adicional en ciclo cerrado', async () => {
     const baja = (await p.post('/clientes', t.token, LUIS(dniUnico())).expect(201)).body.id;
     await p.patch(`/clientes/${baja}/estado`, t.token, { estado: 'INACTIVO' }).expect(200);
     const c = await p.post('/compras', t.token, compraDe(baja)).expect(409);
@@ -272,8 +271,7 @@ describe('códigos de error del contrato', () => {
     p.reloj.fijar('2026-09-14T17:00:01');
     await p.post('/cortes/ejecutar', admin).expect(200);
     p.reloj.fijar('2026-09-14T16:00:00'); // Solo posible con reloj fijo: una compra de un ciclo que ya se cerró.
-    const cerrado = await p.post('/compras', t.token, compraDe(id)).expect(409);
-    expect(cerrado.body.codigo).toBe('CICLO_CERRADO');
+    await p.post('/compras', t.token, compraDe(id)).expect(201);
     p.reloj.fijar(HORA);
   });
 
@@ -365,17 +363,13 @@ describe('códigos de error del contrato', () => {
 
 describe('clientes de una misma tienda', () => {
   it('uno no ve los pagos ni los listados del otro', async () => {
-    const activar = async (dni: string, codigo: string) => {
-      const clave = 'Clave#2026';
-      await p.post('/auth/activar', undefined, { dni, codigo, celular: '999888777', password: clave, passwordConfirmacion: clave, aceptaDatos: true }).expect(201);
-      return p.login(dni, clave, 'CLIENTE');
-    };
+    const ingresar = (dni: string, clave: string) => p.login(dni, clave, 'CLIENTE');
     const dni1 = dniUnico();
     const dni2 = String(Number(dni1) + 1).padStart(8, '0');
     const c1 = (await p.post('/clientes', t.token, { ...LUIS(dni1), diaCorte: 12, diaPago: 13 }).expect(201)).body;
     const c2 = (await p.post('/clientes', t.token, { ...MARIA(dni2), diaCorte: 12, diaPago: 13 }).expect(201)).body;
-    const t1 = await activar(dni1, c1.codigoActivacion);
-    const t2 = await activar(dni2, c2.codigoActivacion);
+    const t1 = await ingresar(dni1, 'Clave#2026');
+    const t2 = await ingresar(dni2, 'Clave#2026');
 
     await p.post('/compras', t.token, compraDe(c1.id)).expect(201);
     p.reloj.fijar('2026-09-12T17:00:01');

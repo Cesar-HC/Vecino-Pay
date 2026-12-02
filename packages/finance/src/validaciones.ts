@@ -72,10 +72,10 @@ export function validarTasa(t: TasaPactada): void {
 
 export function validarDiasCiclo(diaCorte: number, diaPago: number): void {
   for (const d of [diaCorte, diaPago]) {
-    if (!Number.isInteger(d) || d < 1 || d > 28) {
+    if (!Number.isInteger(d) || d < 1 || d > 30) {
       throw new ErrorFinanciero(
         'CICLO_DIA',
-        'El día de corte y el día de pago deben estar entre 1 y 28 para que existan en todos los meses.',
+        'El día de corte y el día de pago deben estar entre 1 y 30.',
       );
     }
   }
@@ -110,7 +110,7 @@ export function validarPrecios(contado: Entrada, lista: Entrada): void {
   if (aDec(lista).lt(aDec(contado))) {
     throw new ErrorFinanciero(
       'PRECIO_LISTA',
-      'El precio de lista debe ser mayor o igual que el precio contado.',
+      'El precio base al crédito debe ser mayor o igual que el precio contado.',
     );
   }
 }

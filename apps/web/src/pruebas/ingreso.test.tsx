@@ -130,7 +130,7 @@ describe('Ingreso único', () => {
     apiFalsa();
     montar(<Ingreso modoInicial="cliente" />, '/ingresar');
     expect(screen.queryByText(/registr/i, { selector: 'a, button' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Activa tu cuenta' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Activar cuenta antigua' })).toHaveAttribute(
       'href',
       '/m/activar',
     );
@@ -145,7 +145,7 @@ describe('Landing en «/»', () => {
       'href',
       '/ingresar',
     );
-    expect(screen.getByRole('link', { name: 'Activa tu cuenta' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Activar cuenta antigua' })).toHaveAttribute(
       'href',
       '/m/activar',
     );

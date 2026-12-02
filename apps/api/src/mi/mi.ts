@@ -1,3 +1,4 @@
+import { liquidarListado } from '../listados/liquidacion-listado';
 import { Controller, Get, Inject, Injectable, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
@@ -7,15 +8,14 @@ import {
   fechaOperativaLocal,
   HORA_CORTE,
   interesCompra,
-  liquidarAFecha,
   partesLima,
   red,
   tasaDeDias,
   usoLimite,
   Tasa,
 } from '@vecinopay/finance';
-import { tasaCliente, tasaMoraCliente } from '../clientes/tasas-cliente';
-import { compra, cuota, listado_item, listado_pago } from '@prisma/client';
+import { tasaCliente } from '../clientes/tasas-cliente';
+import { cliente, compra, cuota, listado_item, listado_pago } from '@prisma/client';
 import { numeroCuenta } from '../auth/auth.service';
 import { BdService } from '../bd/bd.service';
 import { aDecBd, deFechaBd, dePartesBd } from '../bd/conversiones';
@@ -77,7 +77,7 @@ export class MiService {
       cliente: { nombre: `${yo.nombres} ${yo.apellidos}`, numeroCuenta: numeroCuenta(yo.id) },
       tienda: { nombreComercial: yo.tienda.nombre_comercial },
       moneda: yo.moneda,
-      proximoPago: proximo ? this.pagoDeListado(proximo, tasaMoraCliente(yo), hoy) : this.pagoProyectado(pendientesDeListar, tasaCliente(yo), hoy),
+      proximoPago: proximo ? await this.pagoDeListado(bd, { ...proximo, cliente: yo }, hoy) : this.pagoProyectado(pendientesDeListar, tasaCliente(yo), hoy),
       credito: {
         limite: aSoles(limite),
         usado: aSoles(su),
@@ -96,13 +96,13 @@ export class MiService {
   }
 
   /** Con la mora a la fecha: es lo que el pago exacto exige hoy. */
-  private pagoDeListado(l: listado_pago, tasaMora: Tasa, hoy: string) {
+  private async pagoDeListado(bd: ReturnType<BdService['enTienda']>, l: listado_pago & { cliente: cliente }, hoy: string) {
     const fecha = deFechaBd(l.fecha_pago);
-    const a = liquidarAFecha({ total: aDecBd(l.total), tasaMora, fechaPago: fecha, fechaOperativaPago: hoy });
+    const a = await liquidarListado(bd, l, hoy);
     return {
-      total: aSoles(l.total),
-      capital: aSoles(l.total_capital),
-      interes: aSoles(l.total_interes),
+      total: aSoles(a.total),
+      capital: aSoles(a.capital),
+      interes: aSoles(a.interes),
       mora: aSoles(a.mora),
       totalALaFecha: aSoles(a.totalALaFecha),
       fecha,

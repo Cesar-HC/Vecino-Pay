@@ -1,5 +1,17 @@
-import { randomInt } from 'node:crypto';
-import { Body, Controller, Get, HttpCode, Injectable, Param, Patch, Post, Query } from '@nestjs/common';
+import { liquidarListado } from '../listados/liquidacion-listado';
+import { validarTopeBcrp, validarTopeAnual, obtenerTopeBcrp } from './topes-bcrp';
+import * as bcrypt from 'bcryptjs';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Injectable,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { cliente, Prisma } from '@prisma/client';
 import {
@@ -21,7 +33,17 @@ import {
 } from '@vecinopay/finance';
 import { tasaMoraCliente } from './tasas-cliente';
 import { Type } from 'class-transformer';
-import { Equals, IsDefined, IsIn, IsInt, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import {
+  Equals,
+  IsDefined,
+  IsIn,
+  IsInt,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { Inject } from '@nestjs/common';
 import { armarDetalle } from '../auditoria/detalle';
 import { Ambito } from '../bd/ambito-tienda';
@@ -29,7 +51,21 @@ import { BdService } from '../bd/bd.service';
 import { aDecBd, aDecimalBd, deFechaBd } from '../bd/conversiones';
 import { restriccionUnica } from '../bd/errores-bd';
 import { ErrorNegocio, noExiste } from '../comun/error-negocio';
-import { aId, aSoles, aTasa, ContextoDueno, Ctx, IsMonto, IsTasaTexto, Opcional, PaginaDto, paginar, ParseIdPipe, Roles, vacioANull } from '../comun/utilidades';
+import {
+  aId,
+  aSoles,
+  aTasa,
+  ContextoDueno,
+  Ctx,
+  IsMonto,
+  IsTasaTexto,
+  Opcional,
+  PaginaDto,
+  paginar,
+  ParseIdPipe,
+  Roles,
+  vacioANull,
+} from '../comun/utilidades';
 import { EstadoDto } from '../plataforma/plataforma.dto';
 import { RELOJ, Reloj } from '../reloj/reloj';
 import { calcularDeuda, calcularSu, CompraParaSu } from './saldos';
@@ -42,17 +78,24 @@ export class TasaDto {
 }
 
 export class CrearClienteDto {
+  @IsString() @Length(8, 72) password: string;
   @Matches(/^\d{8}$/, { message: 'El DNI debe tener 8 dígitos.' }) dni: string;
   @IsString() @Length(1, 80) nombres: string;
   @IsString() @Length(1, 80) apellidos: string;
-  @Opcional() @IsString() @Matches(/^(\d{9,15})?$/, { message: 'El celular debe tener entre 9 y 15 dígitos.' }) celular?: string;
+  @Opcional()
+  @IsString()
+  @Matches(/^(\d{9,15})?$/, { message: 'El celular debe tener entre 9 y 15 dígitos.' })
+  celular?: string;
   @Opcional() @IsString() @MaxLength(200) direccion?: string;
-  @Equals(true, { message: 'Debe constar que el cliente aceptó el tratamiento de sus datos personales.' }) aceptaDatos: boolean;
+  @Equals(true, {
+    message: 'Debe constar que el cliente aceptó el tratamiento de sus datos personales.',
+  })
+  aceptaDatos: boolean;
   @IsIn(['PEN', 'USD']) moneda: 'PEN' | 'USD';
   @IsMonto() limiteCredito: string;
-  @IsInt() maxMeses: number;
-  @IsInt() diaCorte: number;
-  @IsInt() diaPago: number;
+  @Opcional() @IsInt() maxMeses?: number;
+  @Opcional() @IsInt() diaCorte?: number;
+  @Opcional() @IsInt() diaPago?: number;
   @IsDefined() @ValidateNested() @Type(() => TasaDto) tasa: TasaDto;
   @IsDefined() @ValidateNested() @Type(() => TasaDto) tasaMora: TasaDto;
 }
@@ -60,7 +103,10 @@ export class CrearClienteDto {
 export class EditarClienteDto {
   @Opcional() @IsString() @Length(1, 80) nombres?: string;
   @Opcional() @IsString() @Length(1, 80) apellidos?: string;
-  @Opcional() @IsString() @Matches(/^(\d{9,15})?$/, { message: 'El celular debe tener entre 9 y 15 dígitos.' }) celular?: string;
+  @Opcional()
+  @IsString()
+  @Matches(/^(\d{9,15})?$/, { message: 'El celular debe tener entre 9 y 15 dígitos.' })
+  celular?: string;
   @Opcional() @IsString() @MaxLength(200) direccion?: string;
   @Opcional() @IsIn(['PEN', 'USD']) moneda?: 'PEN' | 'USD';
   @Opcional() @IsMonto() limiteCredito?: string;
@@ -72,6 +118,8 @@ export class EditarClienteDto {
 }
 
 export class CalcularTasasDto {
+  @Opcional() @IsIn(['PEN', 'USD']) moneda?: 'PEN' | 'USD';
+  @Opcional() @IsIn([true, false]) mora?: boolean;
   @IsDefined() @ValidateNested() @Type(() => TasaDto) tasa: TasaDto;
 }
 
@@ -104,25 +152,12 @@ export async function comprasParaSu(bd: Ambito, clienteId: bigint): Promise<Comp
     modalidad: c.modalidad,
     estado: c.estado,
     montoLista: aDecBd(c.monto_lista),
-    cuotas: c.cuota.map((q) => ({ numero: q.numero, estado: q.estado, saldoFinal: aDecBd(q.saldo_final) })),
+    cuotas: c.cuota.map((q) => ({
+      numero: q.numero,
+      estado: q.estado,
+      saldoFinal: aDecBd(q.saldo_final),
+    })),
   }));
-}
-
-const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-function codigoActivacion(nombreComercial: string): string {
-  const letras = nombreComercial
-    .normalize('NFD')
-    .replace(/[^A-Za-z]/g, '')
-    .toUpperCase();
-  const iniciales = nombreComercial
-    .normalize('NFD')
-    .split(/\s+/)
-    .map((p) => p.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase())
-    .join('');
-  const prefijo = (iniciales.length >= 3 ? iniciales : letras).padEnd(3, 'V').slice(0, 3);
-  const azar = Array.from({ length: 4 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
-  return `${prefijo}-${azar}`;
 }
 
 @Injectable()
@@ -169,11 +204,19 @@ export class ClientesService {
     const where = {
       estado: f.estado,
       ...(f.texto
-        ? { OR: [{ dni: { contains: f.texto, mode: 'insensitive' as const } }, { nombres: { contains: f.texto, mode: 'insensitive' as const } }, { apellidos: { contains: f.texto, mode: 'insensitive' as const } }] }
+        ? {
+            OR: [
+              { dni: { contains: f.texto, mode: 'insensitive' as const } },
+              { nombres: { contains: f.texto, mode: 'insensitive' as const } },
+              { apellidos: { contains: f.texto, mode: 'insensitive' as const } },
+            ],
+          }
         : {}),
     };
     const filas = await bd.cliente.findMany({ where, orderBy: { id: 'asc' }, ...paginar(f) });
-    const items = await Promise.all(filas.map(async (x) => this.dto(x, calcularSu(await comprasParaSu(bd, x.id)))));
+    const items = await Promise.all(
+      filas.map(async (x) => this.dto(x, calcularSu(await comprasParaSu(bd, x.id)))),
+    );
     return { items, total: await bd.cliente.count({ where }) };
   }
 
@@ -183,7 +226,10 @@ export class ClientesService {
     const x = await bd.cliente.findFirst({ where: { id } });
     if (!x) throw noExiste('El cliente');
     const su = calcularSu(await comprasParaSu(bd, id));
-    const listados = await bd.listado_pago.findMany({ where: { cliente_id: id, estado: { not: 'PAGADO' } }, orderBy: { id: 'asc' } });
+    const listados = await bd.listado_pago.findMany({
+      where: { cliente_id: id, estado: { not: 'PAGADO' } },
+      orderBy: { id: 'asc' },
+    });
     const p = partesLima(this.reloj.ahora());
     const hoy = fechaOperativaLocal(p.fecha, p.hora);
     const compras = await bd.compra.findMany({
@@ -192,16 +238,19 @@ export class ClientesService {
       include: { cuota: { include: { listado_item: true } }, listado_item: true },
     });
     const deuda = calcularDeuda({
-      listados: listados.map((l) => ({
+      listados: await Promise.all(listados.map(async (l) => ({
+        totalLiquidado: deFechaBd(l.fecha_pago) < hoy ? (await liquidarListado(bd, { ...l, cliente: x }, hoy)).totalALaFecha : undefined,
         total: aDecBd(l.total),
         totalCapital: aDecBd(l.total_capital),
         fechaPago: deFechaBd(l.fecha_pago),
-      })),
+      }))),
       comprasSinListar: compras
         .filter((k) => k.modalidad === 'FIN_MES' && k.listado_item.length === 0)
         .map((k) => aDecBd(k.monto_lista)),
       cuotasSinListar: compras.flatMap((k) =>
-        k.cuota.filter((q) => q.estado === 'PENDIENTE' && q.listado_item.length === 0).map((q) => aDecBd(q.amortizacion)),
+        k.cuota
+          .filter((q) => q.estado === 'PENDIENTE' && q.listado_item.length === 0)
+          .map((q) => aDecBd(q.amortizacion)),
       ),
       tasaMora: tasaMoraCliente(x),
       hoy,
@@ -214,62 +263,83 @@ export class ClientesService {
   }
 
   async crear(c: ContextoDueno, d: CrearClienteDto) {
-    validarMaxMeses(d.maxMeses);
-    validarDiasCiclo(d.diaCorte, d.diaPago);
+    // Compatibilidad del esquema existente: el alta ya no solicita condiciones de calendario.
+    const maxMeses = d.maxMeses ?? 12;
+    const diaCorte = d.diaCorte ?? 20;
+    const diaPago = d.diaPago ?? 26;
+    validarMaxMeses(maxMeses);
+    validarDiasCiclo(diaCorte, diaPago);
     validarMontoPositivo(d.limiteCredito, 'El límite de crédito');
     const { pactada, ted } = calcularTasaCliente(d.tasa);
     const mora = calcularTasaCliente(d.tasaMora);
 
-    for (let intento = 1; ; intento++) {
-      try {
-        return await this.bd.transaccionEnTienda(c.tiendaId, async (t) => {
-          // P2002 no dice qué índice chocó: el DNI se comprueba antes y lo que quede es el código de activación.
-          if (await t.bd.cliente.findFirst({ where: { dni: d.dni }, select: { id: true } })) {
-            throw new ErrorNegocio(409, 'DNI_DUPLICADO', 'Ya tienes un cliente con ese DNI.');
-          }
-          const tienda = await t.tienda();
-          const x = await t.bd.cliente.create({
-            data: {
-              tienda_id: t.tiendaId,
-              dni: d.dni,
-              nombres: d.nombres,
-              apellidos: d.apellidos,
-              celular: vacioANull(d.celular) ?? null,
-              direccion: d.direccion ?? null,
-              moneda: d.moneda,
-              limite_credito: aDecimalBd(d.limiteCredito, 2),
-              max_meses: d.maxMeses,
-              dia_corte: d.diaCorte,
-              dia_pago: d.diaPago,
-              tipo_tasa: d.tasa.tipo,
-              valor_tasa: aDecimalBd(d.tasa.valor, 9),
-              plazo_tasa: d.tasa.plazo,
-              capitalizacion: pactada.capitalizacion ?? null,
-              tipo_tasa_mora: d.tasaMora.tipo,
-              valor_tasa_mora: aDecimalBd(d.tasaMora.valor, 9),
-              ted: ted.toFixed(15),
-              ted_mora: mora.ted.toFixed(15),
-              codigo_activacion: codigoActivacion(tienda.nombre_comercial),
-            },
-          });
-          // Plazo y capitalización de la mora no tienen columna (decisión de Adrián).
-          await t.auditar({
-            usuarioId: c.usuarioId,
-            accion: 'ALTA',
-            tabla: 'cliente',
-            registroId: x.id,
-            detalle: armarDetalle(`Alta de cliente ${x.nombres} ${x.apellidos}. Aceptó el tratamiento de datos.`, {
+    const fecha = partesLima(this.reloj.ahora()).fecha;
+    validarTopeBcrp(pactada, d.moneda, fecha);
+    validarTopeBcrp(mora.pactada, d.moneda, fecha, true);
+    const passwordHash = await bcrypt.hash(d.password, 10);
+    try {
+      return await this.bd.transaccionEnTienda(c.tiendaId, async (t) => {
+        // Cuenta y ficha se crean en la misma transaccion.
+        if (await t.bd.cliente.findFirst({ where: { dni: d.dni }, select: { id: true } })) {
+          throw new ErrorNegocio(409, 'DNI_DUPLICADO', 'Ya tienes un cliente con ese DNI.');
+        }
+        const usuarioId = await t.crearCuentaCliente(
+          d.dni,
+          `${d.nombres} ${d.apellidos}`,
+          passwordHash,
+          c.usuarioId,
+        );
+        const x = await t.bd.cliente.create({
+          data: {
+            tienda_id: t.tiendaId,
+            dni: d.dni,
+            nombres: d.nombres,
+            apellidos: d.apellidos,
+            celular: vacioANull(d.celular) ?? null,
+            direccion: d.direccion ?? null,
+            moneda: d.moneda,
+            limite_credito: aDecimalBd(d.limiteCredito, 2),
+            max_meses: maxMeses,
+            dia_corte: diaCorte,
+            dia_pago: diaPago,
+            tipo_tasa: d.tasa.tipo,
+            valor_tasa: aDecimalBd(d.tasa.valor, 9),
+            plazo_tasa: d.tasa.plazo,
+            capitalizacion: pactada.capitalizacion ?? null,
+            tipo_tasa_mora: d.tasaMora.tipo,
+            valor_tasa_mora: aDecimalBd(d.tasaMora.valor, 9),
+            ted: ted.toFixed(15),
+            ted_mora: mora.ted.toFixed(15),
+            usuario_id: usuarioId,
+            codigo_activacion: null,
+          },
+        });
+        // Plazo y capitalización de la mora no tienen columna (decisión de Adrián).
+        await t.auditar({
+          usuarioId: c.usuarioId,
+          accion: 'ALTA',
+          tabla: 'cliente',
+          registroId: x.id,
+          detalle: armarDetalle(
+            `Alta de cliente ${x.nombres} ${x.apellidos}. Aceptó el tratamiento de datos.`,
+            {
               plazoMora: d.tasaMora.plazo,
               capitalizacionMora: mora.pactada.capitalizacion ?? null,
               tedMora: mora.ted.toFixed(15),
-            }),
-          });
-          return { ...this.dto(x, new Dec(0)), codigoActivacion: x.codigo_activacion };
+            },
+          ),
         });
-      } catch (e) {
-        // Otro error, o el código o una inscripción simultánea chocaron demasiadas veces: al reintentar, el DNI repetido da 409.
-        if (restriccionUnica(e) === null || intento >= 5) throw e;
+        return this.dto(x, new Dec(0));
+      });
+    } catch (e) {
+      if (restriccionUnica(e) !== null) {
+        throw new ErrorNegocio(
+          409,
+          'DNI_DUPLICADO',
+          'Este DNI ya tiene una cuenta o esta registrado.',
+        );
       }
+      throw e;
     }
   }
 
@@ -295,8 +365,20 @@ export class ClientesService {
       }
       if (d.maxMeses !== undefined) validarMaxMeses(d.maxMeses);
       validarDiasCiclo(d.diaCorte ?? x.dia_corte, d.diaPago ?? x.dia_pago);
-      if (d.limiteCredito !== undefined) validarMontoPositivo(d.limiteCredito, 'El límite de crédito');
+      if (d.limiteCredito !== undefined)
+        validarMontoPositivo(d.limiteCredito, 'El límite de crédito');
 
+      if (d.tasa || d.tasaMora || (d.moneda !== undefined && d.moneda !== x.moneda)) {
+        const moneda = d.moneda ?? x.moneda;
+        const fecha = partesLima(this.reloj.ahora()).fecha;
+        const pactada = d.tasa ? calcularTasaCliente(d.tasa).pactada : {
+          tipo: x.tipo_tasa as 'EFECTIVA' | 'NOMINAL', valor: aDecBd(x.valor_tasa),
+          plazo: x.plazo_tasa, capitalizacion: x.capitalizacion,
+        };
+        validarTopeBcrp(pactada, moneda, fecha);
+        if (d.tasaMora) validarTopeBcrp(calcularTasaCliente(d.tasaMora).pactada, moneda, fecha, true);
+        else validarTopeAnual(tea(tasaMoraCliente(x)).toDecimalPlaces(9), moneda, fecha, true);
+      }
       const data: Prisma.clienteUpdateInput = {
         nombres: d.nombres,
         apellidos: d.apellidos,
@@ -338,7 +420,10 @@ export class ClientesService {
         accion: 'CAMBIO',
         tabla: 'cliente',
         registroId: id,
-        detalle: armarDetalle(`Edición del cliente ${editado.nombres} ${editado.apellidos}.`, datos),
+        detalle: armarDetalle(
+          `Edición del cliente ${editado.nombres} ${editado.apellidos}.`,
+          datos,
+        ),
       });
       return this.dto(editado, su);
     });
@@ -366,7 +451,7 @@ export class ClientesService {
 @Roles('DUENO')
 @Controller('clientes')
 export class ClientesController {
-  constructor(private readonly s: ClientesService) {}
+  constructor(private readonly s: ClientesService, @Inject(RELOJ) private readonly reloj: Reloj) {}
 
   @Get()
   listar(@Ctx() c: ContextoDueno, @Query() f: FiltroClientesDto) {
@@ -379,7 +464,10 @@ export class ClientesController {
   calcular(@Body() d: CalcularTasasDto) {
     const { pactada } = calcularTasaCliente(d.tasa);
     const t = tasaDelPeriodo(pactada);
-    return { tep: aTasa(t.tep, 10), diasTep: t.dias, tem: aTasa(tem(t)), tea: aTasa(tea(t)) };
+    const calculadas = { tep: aTasa(t.tep, 10), diasTep: t.dias, tem: aTasa(tem(t)), tea: aTasa(tea(t)) };
+    if (!d.moneda) return calculadas;
+    const { tope, desde, hasta } = obtenerTopeBcrp(d.moneda, partesLima(this.reloj.ahora()).fecha, d.mora);
+    return { ...calculadas, bcrp: { tope: aTasa(tope), desde, hasta, excede: tea(t).gt(tope) } };
   }
 
   @Post()
@@ -393,7 +481,11 @@ export class ClientesController {
   }
 
   @Patch(':id')
-  editar(@Ctx() c: ContextoDueno, @Param('id', ParseIdPipe) id: bigint, @Body() d: EditarClienteDto) {
+  editar(
+    @Ctx() c: ContextoDueno,
+    @Param('id', ParseIdPipe) id: bigint,
+    @Body() d: EditarClienteDto,
+  ) {
     return this.s.editar(c, id, d);
   }
 

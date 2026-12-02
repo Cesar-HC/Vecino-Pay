@@ -33,7 +33,6 @@ import {
   Franja,
   Insignia,
   mensajeError,
-  Modal,
   PanelError,
   Tabla,
   Tarjeta,
@@ -58,6 +57,7 @@ const porcentaje = z
   .refine(mayorQueCero, 'La tasa debe ser mayor que cero.');
 const esquema = z
   .object({
+    password: z.string().max(72),
     dni: z.string().regex(/^\d{8}$/, 'El DNI debe tener 8 dígitos.'),
     nombres: z.string().trim().min(1, 'Escribe los nombres.').max(80),
     apellidos: z.string().trim().min(1, 'Escribe los apellidos.').max(80),
@@ -90,26 +90,10 @@ const esquema = z
     valorMora: porcentaje,
     plazoMora: z.coerce.number(),
     capitalizacionMora: z.coerce.number(),
-    maxMeses: z.coerce
-      .number()
-      .int()
-      .min(1, 'El máximo de meses debe estar entre 1 y 12.')
-      .max(12, 'El máximo de meses debe estar entre 1 y 12.'),
-    diaCorte: z.coerce
-      .number()
-      .int()
-      .min(1, 'El día de corte debe estar entre 1 y 28.')
-      .max(28, 'El día de corte debe estar entre 1 y 28.'),
-    diaPago: z.coerce
-      .number()
-      .int()
-      .min(1, 'El día de pago debe estar entre 1 y 28.')
-      .max(28, 'El día de pago debe estar entre 1 y 28.'),
+    diaCorte: z.coerce.number().int().min(1, 'El día de corte debe estar entre 1 y 30. Si el día no existe, se usa el último del mes.').max(30, 'El día de corte debe estar entre 1 y 30. Si el día no existe, se usa el último del mes.'),
+    diaPago: z.coerce.number().int().min(1, 'El día de pago debe estar entre 1 y 30. Si el día no existe, se usa el último del mes.').max(30, 'El día de pago debe estar entre 1 y 30. Si el día no existe, se usa el último del mes.'),
   })
-  .refine((d) => d.diaCorte !== d.diaPago, {
-    path: ['diaPago'],
-    message: 'El día de pago debe ser distinto del día de corte.',
-  })
+  .refine(d => d.diaCorte !== d.diaPago, { path: ['diaPago'], message: 'El día de pago debe ser distinto del día de corte.' })
   .refine((d) => d.tipoTasa !== 'NOMINAL' || d.capitalizacion <= d.plazoTasa, {
     path: ['capitalizacion'],
     message: 'La capitalización no puede ser mayor que el plazo.',
@@ -122,6 +106,7 @@ type Datos = z.infer<typeof esquema>;
 
 const VACIO: Datos = {
   dni: '',
+  password: '',
   nombres: '',
   apellidos: '',
   celular: '',
@@ -137,7 +122,6 @@ const VACIO: Datos = {
   valorMora: '10',
   plazoMora: 360,
   capitalizacionMora: 1,
-  maxMeses: 3,
   diaCorte: 20,
   diaPago: 26,
 };
@@ -156,6 +140,7 @@ const tasaEntrada = (
 
 const desdeCliente = (c: Cliente): Datos => ({
   dni: c.dni,
+  password: '',
   nombres: c.nombres,
   apellidos: c.apellidos,
   celular: c.celular ?? '',
@@ -172,20 +157,20 @@ const desdeCliente = (c: Cliente): Datos => ({
   // Plazo y capitalización de la mora no se guardan (decisión de Adrián): se piden solo si la mora cambia.
   plazoMora: 0,
   capitalizacionMora: 0,
-  maxMeses: c.maxMeses,
   diaCorte: c.diaCorte,
   diaPago: c.diaPago,
 });
 
 const CAMPOS: Record<string, keyof Datos> = {
+  CICLO_DIA: 'diaCorte',
+  CICLO_DIAS_IGUALES: 'diaPago',
   DNI_DUPLICADO: 'dni',
+  TASA_TOPE_BCRP: 'valorTasa',
+  TASA_MORA_TOPE_BCRP: 'valorMora',
   TASA_VALOR: 'valorTasa',
   TASA_PLAZO: 'plazoTasa',
   TASA_CAP_MAYOR: 'capitalizacion',
   TASA_CAP_LISTA: 'capitalizacion',
-  MAX_MESES: 'maxMeses',
-  CICLO_DIA: 'diaCorte',
-  CICLO_DIAS_IGUALES: 'diaPago',
   MONTO: 'limiteCredito',
 };
 
@@ -219,21 +204,36 @@ function SelectorPlazo({
   );
 }
 
-function FranjaTasas({ tasa }: { tasa: TasaEntrada | null }) {
-  const enEspera = useEspera(tasa, 300);
-  const { data, error } = useQuery({
+function FranjaTasas({ tasa, moneda, mora = false }: { tasa: TasaEntrada | null; moneda: string; mora?: boolean }) {
+  const entrada = { tasa, moneda, mora };
+  const enEspera = useEspera(entrada, 300);
+  const pendiente = JSON.stringify(entrada) !== JSON.stringify(enEspera);
+  const { data, error, isFetching } = useQuery({
     queryKey: ['tasas', enEspera],
-    queryFn: () => api.calcularTasas(enEspera as TasaEntrada),
-    enabled: !!enEspera,
+    queryFn: () => api.calcularTasas(enEspera.tasa as TasaEntrada, enEspera.moneda, enEspera.mora),
+    enabled: !!enEspera.tasa,
+    retry: false,
   });
+  if (!tasa) return <p className="text-sm text-gray-500">Completa la tasa y su plazo para consultar el equivalente anual y el tope del BCRP.</p>;
+  if (pendiente || isFetching) return <p role="status" className="text-sm text-gray-500">Actualizando tasa y tope del BCRP…</p>;
   if (error) return <Franja tipo="error">{mensajeError(error)}</Franja>;
   if (!data) return null;
   return (
+    <div aria-live="polite" className="space-y-2">
     <dl className="grid gap-2 rounded-lg bg-vecino/5 p-3 text-sm sm:grid-cols-3">
       <Dato etiqueta={`Tasa del período (${data.diasTep} d)`}>{formatearTasa(data.tep)}</Dato>
       <Dato etiqueta="TEM">{formatearTasa(data.tem)}</Dato>
       <Dato etiqueta="TEA">{formatearTasa(data.tea)}</Dato>
     </dl>
+    {data.bcrp && (
+      <Franja tipo={data.bcrp.excede ? 'error' : 'exito'}>
+        Esta tasa equivale a {formatearTasa(data.tea)} efectivo anual.
+        {' '}Tope BCRP {mora ? 'moratorio' : 'compensatorio'} en {moneda === 'PEN' ? 'soles' : 'dólares'}: {formatearTasa(data.bcrp.tope)} anual.
+        {' '}{data.bcrp.excede ? 'Supera el tope: reduce la tasa o revisa el plazo antes de guardar.' : 'Está dentro del tope permitido.'}
+        {' '}Período configurado: {data.bcrp.desde} al {data.bcrp.hasta}.
+      </Franja>
+    )}
+    </div>
   );
 }
 
@@ -267,12 +267,22 @@ function Formulario({
   const plazo = watch('plazoTasa');
   const capitalizacion = watch('capitalizacion');
   const tipoMora = watch('tipoMora');
+  const moneda = watch('moneda');
+  const valorMora = watch('valorMora');
+  const plazoMora = watch('plazoMora');
+  const capitalizacionMora = watch('capitalizacionMora');
+  const tasaMora = valorMora && PORCENTAJE_DIGITADO.test(valorMora) && mayorQueCero(valorMora) && plazoMora > 0 && (tipoMora !== 'NOMINAL' || capitalizacionMora > 0)
+    ? tasaEntrada(tipoMora, valorMora, aEntero(plazoMora), aEntero(capitalizacionMora)) : null;
   const tasa =
     valor && PORCENTAJE_DIGITADO.test(valor) && mayorQueCero(valor)
       ? tasaEntrada(tipo, valor, aEntero(plazo), aEntero(capitalizacion))
       : null;
 
   const enviar = handleSubmit(async (d) => {
+    if (!cliente && d.password.length < 8) {
+      setError('password', { message: 'Escribe una clave de 8 a 72 caracteres.' });
+      return;
+    }
     try {
       let guardado: Cliente;
       if (cliente) {
@@ -284,7 +294,6 @@ function Formulario({
           'direccion',
           'moneda',
           'limiteCredito',
-          'maxMeses',
           'diaCorte',
           'diaPago',
         ] as const) {
@@ -332,6 +341,7 @@ function Formulario({
       } else {
         guardado = await api.crearCliente({
           dni: d.dni,
+          password: d.password,
           nombres: d.nombres,
           apellidos: d.apellidos,
           celular: d.celular || undefined,
@@ -339,7 +349,6 @@ function Formulario({
           aceptaDatos: true,
           moneda: d.moneda,
           limiteCredito: d.limiteCredito,
-          maxMeses: d.maxMeses,
           diaCorte: d.diaCorte,
           diaPago: d.diaPago,
           tasa: tasaEntrada(d.tipoTasa, d.valorTasa, d.plazoTasa, d.capitalizacion),
@@ -408,16 +417,21 @@ function Formulario({
             {(id) => <input id={id} className={claseEntrada} {...register('direccion')} />}
           </Campo>
           {!cliente && (
+            <Campo etiqueta="Contraseña del cliente" ayuda="Registra la contraseña con la que el cliente ingresará. Entre 8 y 72 caracteres." error={errors.password?.message}>
+              {(id) => <input id={id} type="password" autoComplete="new-password" maxLength={72} className={claseEntrada} {...register('password')} />}
+            </Campo>
+          )}
+          {!cliente && (
             <p className="text-sm text-gray-600">
               <span className="font-medium">Usuario para la aplicación:</span> {dni || 'su DNI'}
-              <Ayuda texto="El cliente entra a la aplicación con su DNI, después de activarla con el código que recibe al guardar. Ejemplo: 45872316." />
+              <Ayuda texto="La cuenta se crea al guardar. El cliente ingresa con su DNI y la clave que registras en este formulario." />
             </p>
           )}
           {cliente && (
             <p className="text-sm text-gray-600">
               <span className="font-medium">Usuario para la aplicación:</span> {cliente.dni} ·{' '}
               {cliente.activado
-                ? 'Activado'
+                ? 'Cuenta creada'
                 : `Código de activación pendiente: ${cliente.codigoActivacion ?? '—'}`}
             </p>
           )}
@@ -508,7 +522,7 @@ function Formulario({
               </Campo>
             )}
           </div>
-          <FranjaTasas tasa={tasa} />
+          <FranjaTasas tasa={tasa} moneda={moneda} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo
               etiqueta="Moneda"
@@ -612,59 +626,13 @@ function Formulario({
               </Campo>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Campo
-              etiqueta="Máximo de meses"
-              ayuda="Cuántas cuotas puede pedir el cliente, de 1 a 12."
-              error={errors.maxMeses?.message}
-            >
-              {(id) => (
-                <input
-                  id={id}
-                  type="number"
-                  min={1}
-                  max={12}
-                  className={claseEntrada}
-                  {...register('maxMeses')}
-                />
-              )}
-            </Campo>
-            <Campo
-              etiqueta="Día de corte"
-              ayuda={T12.fechaCortePago}
-              error={errors.diaCorte?.message}
-            >
-              {(id) => (
-                <input
-                  id={id}
-                  type="number"
-                  min={1}
-                  max={28}
-                  disabled={conDeuda}
-                  className={claseEntrada}
-                  {...register('diaCorte')}
-                />
-              )}
-            </Campo>
-            <Campo
-              etiqueta="Día de pago"
-              ayuda={T12.fechaCortePago}
-              error={errors.diaPago?.message}
-            >
-              {(id) => (
-                <input
-                  id={id}
-                  type="number"
-                  min={1}
-                  max={28}
-                  disabled={conDeuda}
-                  className={claseEntrada}
-                  {...register('diaPago')}
-                />
-              )}
-            </Campo>
-          </div>
-          <p className="text-xs text-gray-500">El cierre es a las 17:00, hora fija del sistema.</p>
+          <FranjaTasas tasa={tasaMora} moneda={moneda} mora />
+          <Campo etiqueta="Día de corte" ayuda="Día del mes en que se emiten los listados del ciclo, entre 1 y 30. Si el día no existe, se usa el último del mes. La hora de cierre es a las 17:00, hora de Lima." error={errors.diaCorte?.message}>
+            {id => <input id={id} type="number" min={1} max={30} disabled={conDeuda} className={claseEntrada} {...register('diaCorte')} />}
+          </Campo>
+          <Campo etiqueta="Día de pago" ayuda="Día del mes para el vencimiento del ciclo, entre 1 y 30. Si el día no existe, se usa el último del mes. Debe ser distinto del día de corte. La fecha efectiva en que paga el cliente se registra al realizar el pago." error={errors.diaPago?.message}>
+            {id => <input id={id} type="number" min={1} max={30} disabled={conDeuda} className={claseEntrada} {...register('diaPago')} />}
+          </Campo>
           {errors.root && <Franja tipo="error">{errors.root.message}</Franja>}
           <Boton type="submit" disabled={isSubmitting}>
             Guardar
@@ -680,13 +648,13 @@ const etiquetaCliente = (c: Cliente) =>
 
 export function D03Lista() {
   const { sesion } = useSesion();
-  const navegar = useNavigate();
   const [texto, setTexto] = useState('');
+  const [estado, setEstado] = useState('ACTIVO');
   const [nuevo, setNuevo] = useState(false);
-  const [codigo, setCodigo] = useState<{ id: string; valor: string } | null>(null);
+  const [creado, setCreado] = useState(false);
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ['clientes', sesion?.tienda?.id, texto],
-    queryFn: () => api.clientes({ texto }),
+    queryKey: ['clientes', sesion?.tienda?.id, texto, estado],
+    queryFn: () => api.clientes({ texto, estado: estado || undefined }),
   });
   return (
     <>
@@ -697,13 +665,18 @@ export function D03Lista() {
       {nuevo && (
         <Formulario
           cliente={null}
-          alGuardar={(c) => {
+          alGuardar={() => {
             setNuevo(false);
-            setCodigo({ id: c.id, valor: c.codigoActivacion ?? '' });
+            setCreado(true);
           }}
         />
       )}
       <Tarjeta>
+        <select aria-label="Estado de los clientes" className={`${claseEntrada} mb-3`} value={estado} onChange={e => setEstado(e.target.value)}>
+          <option value="ACTIVO">Clientes activos</option>
+          <option value="INACTIVO">Clientes dados de baja</option>
+          <option value="">Todos los clientes</option>
+        </select>
         <input
           aria-label="Buscar cliente"
           placeholder="Buscar por nombre o DNI"
@@ -738,32 +711,14 @@ export function D03Lista() {
           </Tabla>
         )}
       </Tarjeta>
-      {codigo && (
-        <Modal titulo="Código de activación" alCerrar={() => setCodigo(null)}>
-          <p className="text-sm text-gray-700">
-            Entrégaselo al cliente para que active su cuenta. Sigue visible en su ficha mientras
-            esté pendiente.
-          </p>
-          <p className="my-3 text-center text-2xl font-bold tracking-wider text-vecino-oscuro">
-            {codigo.valor}
-          </p>
-          <div className="flex justify-end gap-2">
-            <Boton
-              variante="secundario"
-              onClick={() => navigator.clipboard?.writeText(codigo.valor)}
-            >
-              Copiar
-            </Boton>
-            <Boton onClick={() => navegar(`/dueno/clientes/${codigo.id}`)}>Ver ficha</Boton>
-          </div>
-        </Modal>
-      )}
+      {creado && <Franja tipo="exito">Cliente registrado. Ya puede ingresar con su DNI y la clave registrada.</Franja>}
     </>
   );
 }
 
 export function D03Ficha() {
   const { id = '' } = useParams();
+  const navegar = useNavigate();
   const { sesion } = useSesion();
   const consultas = useQueryClient();
   const { data, error, isLoading, refetch } = useQuery({
@@ -774,9 +729,10 @@ export function D03Ficha() {
   const [hecho, setHecho] = useState(false);
   const baja = useMutation({
     mutationFn: () => api.estadoCliente(id, 'INACTIVO'),
-    onSuccess: () => {
-      consultas.invalidateQueries();
+    onSuccess: async () => {
+      await consultas.invalidateQueries();
       setBajar(false);
+      navegar('/dueno/clientes', { replace: true });
     },
     onError: () => setBajar(false),
   });

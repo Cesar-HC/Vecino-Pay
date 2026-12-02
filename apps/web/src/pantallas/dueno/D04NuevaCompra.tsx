@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente';
 import type { CompraEntrada } from '../../api/tipos';
@@ -47,6 +47,16 @@ export default function D04NuevaCompra() {
   const consultas = useQueryClient();
   const tienda = sesion?.tienda?.id;
   const [clienteId, setClienteId] = useState('');
+  const [fechaInicio, setFechaInicio] = useState('');
+  const [horaCompra, setHoraCompra] = useState('');
+  const [fechaVencimiento, setFechaVencimiento] = useState('');
+  const salud = useQuery({ queryKey: ['salud'], queryFn: api.salud });
+  useEffect(() => {
+    if (salud.data) {
+      setFechaInicio(f => f || salud.data.fechaLima);
+      setHoraCompra(h => h || salud.data.horaLima.slice(0, 5));
+    }
+  }, [salud.data]);
   const [lineas, setLineas] = useState<Linea[]>([lineaVacia()]);
   const [modalidad, setModalidad] = useState<'FIN_MES' | 'CUOTAS'>('FIN_MES');
   const [numCuotas, setNumCuotas] = useState<number | null>(null);
@@ -75,9 +85,12 @@ export default function D04NuevaCompra() {
 
   const listas = lineas.filter((l) => l.productoId && cantidadValida(l.cantidad));
   const entrada: CompraEntrada | null =
-    clienteId && listas.length && listas.length === lineas.length
+    clienteId && fechaInicio && horaCompra && listas.length && listas.length === lineas.length
       ? {
           clienteId,
+          fechaInicio,
+          horaCompra,
+          ...(modalidad === 'FIN_MES' && fechaVencimiento ? { fechaVencimiento } : {}),
           modalidad,
           ...(modalidad === 'CUOTAS' ? { numCuotas: cuotas } : {}),
           items: listas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
@@ -141,7 +154,7 @@ export default function D04NuevaCompra() {
   return (
     <>
       <h1 className="text-2xl font-bold text-vecino-oscuro">Nueva compra</h1>
-      {exito && <Franja tipo="exito">{exito}</Franja>}
+      {exito && <Franja tipo="exito">{exito} <Link className="font-semibold underline" to="/dueno/pagos">Ver seguimiento en Pagos</Link></Franja>}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Tarjeta>
@@ -164,12 +177,23 @@ export default function D04NuevaCompra() {
                     <option value="">Elige un cliente</option>
                     {clientes.data?.items.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.nombres} {c.apellidos}
+                        {c.nombres} {c.apellidos} — DNI: {c.dni}
                       </option>
                     ))}
                   </select>
                 )}
               </Campo>
+              <Campo etiqueta="Fecha de inicio" ayuda="Fecha en que se realizó la compra.">
+                {(id) => <input id={id} type="date" className={claseEntrada} value={fechaInicio} onChange={e => setFechaInicio(e.target.value)} />}
+              </Campo>
+              <Campo etiqueta="Hora de compra" ayuda="Hora y minutos de la compra, en hora de Lima.">
+                {(id) => <input id={id} type="time" step={60} className={claseEntrada} value={horaCompra} onChange={e => setHoraCompra(e.target.value)} />}
+              </Campo>
+              {modalidad === 'FIN_MES' && (
+                <Campo etiqueta="Fecha de vencimiento" ayuda="Fecha de pago. Si la dejas vacía se usa la del ciclo del cliente.">
+                  {(id) => <input id={id} type="date" min={fechaInicio} className={claseEntrada} value={fechaVencimiento} onChange={e => setFechaVencimiento(e.target.value)} />}
+                </Campo>
+              )}
               <Campo etiqueta="Modalidad" ayuda={T12.modalidad}>
                 {(id) => (
                   <select
@@ -181,7 +205,7 @@ export default function D04NuevaCompra() {
                     }}
                   >
                     <option value="FIN_MES" disabled={!admiteFinMes}>
-                      A fin de mes
+                      Pago único
                     </option>
                     <option value="CUOTAS" disabled={!admiteCuotas}>
                       En cuotas
@@ -268,7 +292,7 @@ export default function D04NuevaCompra() {
                       </p>
                       {producto && (
                         <p className="text-xs text-gray-500">
-                          Lista {formatearMonto(producto.precioLista, moneda)} · Contado{' '}
+                          Precio base al crédito {formatearMonto(producto.precioLista, moneda)} · Contado{' '}
                           {formatearMonto(producto.precioContado, moneda)}
                         </p>
                       )}
@@ -306,8 +330,8 @@ export default function D04NuevaCompra() {
               <div className="space-y-3 text-sm">
                 <dl className="grid grid-cols-2 gap-2">
                   <Dato
-                    etiqueta="Total a precio de lista"
-                    ayuda="Lo que suma la compra a precio de lista. Es lo que consume el límite del cliente."
+                    etiqueta="Total a precio base al crédito"
+                    ayuda="Lo que suma la compra a precio base al crédito. Es lo que consume el límite del cliente."
                   >
                     {m(s.montoLista)}
                   </Dato>
@@ -382,7 +406,7 @@ export default function D04NuevaCompra() {
                       </Dato>
                       <Dato
                         etiqueta="Cuota (R)"
-                        ayuda="Cuota fija del método francés, con días exactos. Ejemplo: S/ 93.25."
+                        ayuda="Cuota mensual del método francés, con períodos de 30 días. La última cuota se ajusta por redondeo."
                       >
                         {m(s.cuotas.cuotaFija)}
                       </Dato>

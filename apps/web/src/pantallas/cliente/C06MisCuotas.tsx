@@ -115,7 +115,7 @@ export default function C06MisCuotas() {
               </div>
               <p className="text-emerald-900 leading-relaxed">
                 Compraste el <strong>{formatearFecha(c.explicacion.fechaCompra)}</strong> por un
-                valor de lista de <strong>{formatearMonto(c.explicacion.montoLista)}</strong>. Hasta
+                precio base al crédito de <strong>{formatearMonto(c.explicacion.montoLista)}</strong>. Hasta
                 tu fecha de pago del <strong>{formatearFecha(c.explicacion.fechaPago)}</strong>{' '}
                 pasaron <strong>{c.explicacion.g} días</strong> en los que no pagaste nada. El
                 interés de esos días (<strong>{formatearMonto(c.explicacion.interesGracia)}</strong>
