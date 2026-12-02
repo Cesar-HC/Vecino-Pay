@@ -61,7 +61,7 @@ export default function C03InicioCliente() {
         </div>
         {p ? (
           <dl className="mt-4 space-y-2 border-t border-gray-100 pt-3 text-sm">
-            <Dato etiqueta="Fecha de pago">{formatearFecha(p.fecha)}</Dato>
+            <Dato etiqueta="Fecha de vencimiento">{formatearFecha(p.fecha)}</Dato>
             <Dato etiqueta="Capital">{m(p.capital)}</Dato>
             <Dato etiqueta="Interés compensatorio">{m(p.interes)}</Dato>
             {esMayor(p.mora, '0') && <Dato etiqueta="Interés moratorio">{m(p.mora)}</Dato>}
