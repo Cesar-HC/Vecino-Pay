@@ -73,7 +73,12 @@ beforeAll(async () => {
   productoAjenoId = (await prisma.producto.create({ data: datosProducto(otraTiendaId, `P${unico}`) })).id;
 });
 
-afterAll(() => prisma.$disconnect());
+// Las compras de 9 999 999 999.99 solo prueban los límites de las columnas: se anulan para que los cortes
+// de las demás pruebas no intenten listarlas (su total desborda NUMERIC(12,2)).
+afterAll(async () => {
+  await prisma.compra.updateMany({ where: { tienda_id: tiendaId }, data: { estado: 'ANULADA' } });
+  await prisma.$disconnect();
+});
 
 describe('paso 0: Prisma sobre PostgreSQL', () => {
   it('S2: decimales exactos', async () => {

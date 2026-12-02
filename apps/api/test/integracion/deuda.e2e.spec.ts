@@ -17,9 +17,10 @@ async function preparar(nombre: string, extraCliente: object = {}) {
     tasaMora: { tipo: 'EFECTIVA', valor: '0.15', plazo: 360 },
     ...extraCliente,
   }).expect(201)).body;
+  // Precio contado igual al de lista: la TCEA queda en la tasa pactada y dentro del tope.
   const producto = (precioLista: string) => p.post('/productos', tienda.token, {
     codigo: `P${precioLista.replace('.', '')}`, nombre: `Producto de ${precioLista}`, unidad: 'unid',
-    precioContado: '40.00', precioLista, permiteFinMes: true, permiteCuotas: true,
+    precioContado: precioLista, precioLista, permiteFinMes: true, permiteCuotas: true,
   }).expect(201).then((r) => r.body.id as string);
   return { admin, tienda, cliente, producto };
 }

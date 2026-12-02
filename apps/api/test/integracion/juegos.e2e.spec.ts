@@ -283,7 +283,7 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     expect(k.flujoCaja.cokVigenteCoincide).toBe(true);
   });
 
-  it('deuda a la fecha por HTTP: 261.07 antes de vencer y 270.45 al 28/10', async () => {
+  it('deuda a la fecha por HTTP: 261.07 antes de vencer y 270.48 al 28/10 (la cuota vencida completa gana compensatorio y mora)', async () => {
     const unaMaria = (await p.post('/clientes', dueno, MARIA(dniUnico())).expect(201)).body.id;
     const deuda = async () => (await p.get(`/clientes/${unaMaria}`, dueno).expect(200)).body;
     p.reloj.fijar('2026-09-15T10:35:00');
@@ -297,10 +297,10 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     expect((await deuda()).deudaALaFecha).toBe('261.07');
     p.reloj.fijar('2026-10-28T10:00:00');
     const vencida = await deuda();
-    expect(vencida.deudaALaFecha).toBe('270.45');
+    expect(vencida.deudaALaFecha).toBe('270.48'); // 93.18 + 0.21 de compensatorio + 0.06 de mora + 177.03
     expect(vencida.su).toBe('257.80'); // La deuda no cambia la regla de SU.
     const [l] = await listadoDe(unaMaria);
-    await p.post(`/listados/${l.id}/pago`, dueno, { montoPagado: '93.42', medioPago: 'Yape' }).expect(201);
+    await p.post(`/listados/${l.id}/pago`, dueno, { montoPagado: '93.45', medioPago: 'Yape' }).expect(201);
     expect((await deuda()).deudaALaFecha).toBe('177.03');
   });
 
@@ -324,8 +324,9 @@ describe('Juego 2 (T18 a T20, T22)', () => {
     const l2 = await listadoEn('2026-11-20');
     expect(await items(l2.id)).toMatchObject({ capital: '86.98', interes: '6.20', total: '93.18', dias: 30 });
     p.reloj.fijar('2026-11-30T10:00:00');
-    const r2 = await p.post(`/listados/${l2.id}/pago`, dueno, { montoPagado: '93.69', medioPago: 'Efectivo' }).expect(201);
-    expect(r2.body.imputacion).toEqual({ mora: '0.11', interes: '6.60', capital: '86.98' });
+    const r2 = await p.post(`/listados/${l2.id}/pago`, dueno, { montoPagado: '93.73', medioPago: 'Efectivo' }).expect(201);
+    // 4 días de atraso sobre la cuota 93.18: compensatorio 0.43 y mora 0.12.
+    expect(r2.body.imputacion).toEqual({ mora: '0.12', interes: '6.63', capital: '86.98' });
     expect(r2.body.pago.diasMora).toBe(4);
     expect((await p.get(`/clientes/${maria}`, dueno)).body.su).toBe('90.05');
 
