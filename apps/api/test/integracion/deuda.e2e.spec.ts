@@ -24,6 +24,29 @@ async function preparar(nombre: string, extraCliente: object = {}) {
   return { admin, tienda, cliente, producto };
 }
 
+it('muestra intereses hasta el primer vencimiento inclusive y bloquea la cancelación desde el día siguiente', async () => {
+  p.reloj.fijar('2026-12-03T12:00:00');
+  const { tienda, cliente, producto } = await preparar('Límite del anticipo', { diaCorte: 25, diaPago: 30 });
+  await p.post('/compras', tienda.token, {
+    clienteId: cliente.id, modalidad: 'CUOTAS', numCuotas: 3,
+    items: [{ productoId: await producto('105.50'), cantidad: '1' }],
+  }).expect(201);
+  for (const fecha of ['2027-01-01', '2027-01-29', '2027-01-30']) {
+    const d = (await p.get(`/clientes/${cliente.id}/deuda?fecha=${fecha}&hora=12:00`, tienda.token).expect(200)).body;
+    expect(d.creditos[0].cancelable).toBe(true);
+    expect(d.creditos[0].cancelacion).not.toBeNull();
+    expect(Number(d.creditos[0].cancelacion.interes)).toBeGreaterThan(0);
+    expect(d.creditos[0].cuotasVencidas).toHaveLength(0);
+    expect(d.totales.mora).toBe('0.00');
+  }
+  const tarde = (await p.get(`/clientes/${cliente.id}/deuda?fecha=2027-01-31&hora=12:00`, tienda.token).expect(200)).body;
+  expect(tarde.creditos[0].cancelable).toBe(false);
+  expect(tarde.creditos[0].cuotasVencidas[0].diasMora).toBe(1);
+  const despuesCorte = (await p.get(`/clientes/${cliente.id}/deuda?fecha=2027-01-30&hora=17:01`, tienda.token).expect(200)).body;
+  expect(despuesCorte.fechaOperativa).toBe('2027-01-31');
+  expect(despuesCorte.creditos[0].cancelable).toBe(false);
+});
+
 it('compra de hoy pagada hoy: el reporte muestra 0 de interés y el pago anticipado cobra solo el precio', async () => {
   p.reloj.fijar('2026-12-01T12:00:00');
   const { admin, tienda, cliente, producto } = await preparar('Pago anticipado');

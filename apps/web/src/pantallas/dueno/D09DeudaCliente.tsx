@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api/api';
@@ -7,6 +7,7 @@ import { MONTO_DIGITADO } from '../../lib/entrada';
 import { formatearFecha, formatearMonto, formatearTasa } from '../../lib/formato';
 import { useSesion } from '../../sesion/Sesion';
 import { Boton, Campo, Cargando, Celda, claseEntrada, Dato, Franja, Insignia, mensajeError, PanelError, Tabla, Tarjeta } from '../../ui/base';
+import { useEspera } from '../../ui/useEspera';
 
 const MEDIOS = ['Efectivo', 'Yape', 'Plin', 'Transferencia'];
 const suma = (xs: string[]) => xs.reduce((s, x) => s + Math.round(Number(x) * 100), 0) / 100;
@@ -23,17 +24,27 @@ export function D09DeudaCliente() {
   const salud = useQuery({ queryKey: ['salud'], queryFn: api.salud });
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
+  const inicializado = useRef(false);
   useEffect(() => {
-    if (salud.data) {
+    if (salud.data && !inicializado.current) {
+      inicializado.current = true;
       setFecha((f) => f || salud.data.fechaLima);
       setHora((h) => h || salud.data.horaLima.slice(0, 5));
     }
   }, [salud.data]);
+  const momento = useEspera({ fecha, hora }, 350);
+  const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && Number(fecha.slice(0, 4)) > 0
+    && !Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))
+    && new Date(`${fecha}T00:00:00Z`).toISOString().slice(0, 10) === fecha;
+  const momentoValido = fechaValida && /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
   const deuda = useQuery({
-    queryKey: ['deuda-cliente', sesion?.tienda?.id, id, fecha, hora],
-    queryFn: () => api.deudaCliente(id, fecha, hora),
-    enabled: !!fecha && !!hora,
+    queryKey: ['deuda-cliente', sesion?.tienda?.id, id, momento.fecha, momento.hora],
+    queryFn: () => api.deudaCliente(id, momento.fecha, momento.hora),
+    enabled: momentoValido && momento.fecha === fecha && momento.hora === hora,
+    placeholderData: keepPreviousData,
   });
+  const actualizando = momento.fecha !== fecha || momento.hora !== hora || deuda.isFetching || deuda.isPlaceholderData;
+  const puedePagar = momentoValido && !actualizando && !deuda.isError && !!deuda.data;
   const [compras, setCompras] = useState<string[]>([]);
   const [creditos, setCreditos] = useState<string[]>([]);
   const [medio, setMedio] = useState('Efectivo');
@@ -66,8 +77,24 @@ export function D09DeudaCliente() {
     onSettled: () => { enviando.current = false; },
   });
 
-  if (deuda.isLoading || !fecha) return <Cargando />;
-  if (deuda.error || !d) return <PanelError error={deuda.error} reintentar={deuda.refetch} />;
+  const camposFecha = <Tarjeta titulo="¿Cuándo pagaría el cliente?">
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Campo etiqueta="Fecha de pago" ayuda="El compensatorio se calcula hasta este día. Si es antes del vencimiento, paga menos días; si es después, se suma la mora.">
+        {cid => <input id={cid} type="date" className={claseEntrada} value={fecha} onChange={e => { setFecha(e.target.value); setTocado(false); pagar.reset(); }} />}
+      </Campo>
+      <Campo etiqueta="Hora" ayuda="Hora de Lima. Después de las 17:00 el pago cuenta como del día siguiente.">
+        {cid => <input id={cid} type="time" step={60} className={claseEntrada} value={hora} onChange={e => { setHora(e.target.value); setTocado(false); pagar.reset(); }} />}
+      </Campo>
+      <Dato etiqueta="Fecha operativa del cálculo">{d ? formatearFecha(d.fechaOperativa) : '—'}</Dato>
+    </div>
+    {!momentoValido && inicializado.current && <p role="status" className="mt-2 text-sm text-gray-600">Completa una fecha y hora válidas para calcular la deuda.</p>}
+    {momentoValido && actualizando && <p role="status" className="mt-2 text-sm text-gray-600">Actualizando cálculo…</p>}
+  </Tarjeta>;
+  if (!d) return <>
+    {camposFecha}
+    {deuda.isLoading && <Cargando />}
+    {(deuda.error || salud.error) && <PanelError error={deuda.error ?? salud.error} reintentar={() => { if (momentoValido) deuda.refetch(); else salud.refetch(); }} />}
+  </>;
   const m = (x: string) => formatearMonto(x, d.cliente.moneda);
   const tc = d.tasas.compensatoria;
   const tm = d.tasas.moratoria;
@@ -78,7 +105,7 @@ export function D09DeudaCliente() {
   };
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    if (!MONTO_DIGITADO.test(monto) || (!compras.length && !creditos.length) || enviando.current) return;
+    if (!puedePagar || !MONTO_DIGITADO.test(monto) || (!compras.length && !creditos.length) || enviando.current) return;
     enviando.current = true;
     pagar.mutate();
   };
@@ -92,17 +119,8 @@ export function D09DeudaCliente() {
         {' '}(TEP {formatearTasa(tc.tep)} cada {tc.dias} días) · moratoria {tm.tipo === 'NOMINAL' ? 'nominal' : 'efectiva'} {formatearTasa(tm.valor)} (diaria {formatearTasa(tm.tasaDiaria)}).
       </p>
 
-      <Tarjeta titulo="¿Cuándo pagaría el cliente?">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Campo etiqueta="Fecha de pago" ayuda="El compensatorio se calcula hasta este día. Si es antes del vencimiento, paga menos días; si es después, se suma la mora.">
-            {(cid) => <input id={cid} type="date" className={claseEntrada} value={fecha} onChange={(e) => { setFecha(e.target.value); setTocado(false); pagar.reset(); }} />}
-          </Campo>
-          <Campo etiqueta="Hora" ayuda="Hora de Lima. Después de las 17:00 el pago cuenta como del día siguiente.">
-            {(cid) => <input id={cid} type="time" step={60} className={claseEntrada} value={hora} onChange={(e) => { setHora(e.target.value); setTocado(false); pagar.reset(); }} />}
-          </Campo>
-          <Dato etiqueta="Fecha operativa del cálculo">{formatearFecha(d.fechaOperativa)}</Dato>
-        </div>
-      </Tarjeta>
+      {camposFecha}
+      {deuda.error && <PanelError error={deuda.error} reintentar={deuda.refetch} />}
 
       <Tarjeta titulo="Total si paga todo ese día">
         <dl className="grid gap-3 text-sm sm:grid-cols-4">
@@ -227,7 +245,7 @@ export function D09DeudaCliente() {
             <Campo etiqueta="N.° de operación" ayuda="Opcional: el código de Yape, Plin o la transferencia.">
               {(cid) => <input id={cid} className={claseEntrada} maxLength={30} value={operacion} onChange={(e) => setOperacion(e.target.value)} />}
             </Campo>
-            <div className="flex items-end"><Boton type="submit" disabled={pagar.isPending}>Registrar pago de {m(totalAnticipado.toFixed(2))}</Boton></div>
+            <div className="flex items-end"><Boton type="submit" disabled={pagar.isPending || !puedePagar}>Registrar pago de {m(totalAnticipado.toFixed(2))}</Boton></div>
           </form>
           {pagar.error && !rechazo && <Franja tipo="error">{mensajeError(pagar.error)}</Franja>}
         </Tarjeta>

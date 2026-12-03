@@ -147,8 +147,10 @@ describe('Cancelación anticipada de un crédito en cuotas', () => {
     expect(r.desde).toBe('2026-10-30');
     expect(r.saldo.toFixed(2)).toBe('53.92');
     const alVencer = cancelacionAnticipada({ ...base, tasaMora: tea15, fechaPago: '2026-10-30' });
-    expect(alVencer.vencidas[0].totalALaFecha.toFixed(2)).toBe('55.10');
-    expect(alVencer.vencidas[0].mora.toFixed(2)).toBe('0.00');
+    expect(alVencer.vencidas).toHaveLength(0);
+    expect(alVencer.items).toHaveLength(2);
+    expect(alVencer.saldo.toFixed(2)).toBe('106.66');
+    expect(alVencer.interes.toFixed(2)).toBe('2.36');
     const tarde = cancelacionAnticipada({ ...base, tasaMora: tea15, fechaPago: '2026-12-01' });
     expect(tarde.vencidas.map((v) => [v.diasMora, v.interes.toFixed(2), v.mora.toFixed(2), v.totalALaFecha.toFixed(2)]))
       .toEqual([[32, '3.66', '0.69', '57.09'], [1, '1.23', '0.02', '55.17']]);

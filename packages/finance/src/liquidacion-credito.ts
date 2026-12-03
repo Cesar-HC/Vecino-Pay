@@ -91,9 +91,9 @@ export function liquidarCreditoAFecha(a: {
 
 /**
  * Deuda de un crédito en cuotas a una fecha F, para las cuotas que aún no están en un listado.
- * - Cuotas con vencimiento ≤ F: se deben completas. Cada una es R = A + I del cronograma, más el compensatorio de
+ * - Cuotas con vencimiento < F: se deben completas. Cada una es R = A + I del cronograma, más el compensatorio de
  *   R por los días de atraso y la mora sobre R (misma regla que en el listado), con días exactos del calendario.
- * - Cuotas con vencimiento > F (cancelación anticipada): se paga el saldo de capital al inicio del período en curso
+ * - Cuotas con vencimiento ≥ F (cancelación hasta el vencimiento inclusive): se paga el saldo de capital al inicio del período en curso
  *   más el compensatorio de los días transcurridos, T = Red(S·(1 + TEP)^(e/p)). Durante la gracia, el saldo es el
  *   precio a crédito P y e corre desde la compra. Así quien adelanta paga solo los días que usó el crédito.
  */
@@ -111,8 +111,9 @@ export function cancelacionAnticipada(a: {
 }) {
   if (diasEntre(a.fechaCompra, a.fechaPago) < 0) throw new ErrorFinanciero('FECHA_ORDEN', 'El pago no puede ser anterior a la compra.');
   const pendientes = [...a.cuotas].filter((q) => !q.pagada && !q.listada).sort((x, y) => x.numero - y.numero);
-  const exigibles = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) >= 0);
-  const futuras = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) < 0);
+  // El día de vencimiento todavía admite la cancelación sin atraso.
+  const exigibles = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) > 0);
+  const futuras = pendientes.filter((q) => diasEntre(q.fechaVencimiento, a.fechaPago) <= 0);
   const vencidas = exigibles.map((q) => {
     const r = liquidarCreditoAFecha({
       partidas: [{ ref: q.ref, capital: q.amortizacion, fechaInicio: q.fechaVencimiento, interesPactado: q.interes ?? '0' }],
